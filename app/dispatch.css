@@ -299,3 +299,171 @@ button:disabled{opacity:.5;cursor:default}
 }
 @media(max-width:440px){.navline .wordmark{font-size:0;gap:0}.modes svg{display:none}}
 
+/* Dispatch workspace */
+:root{--ink:#122b42;--aqua:#46dfd0;--mist:#f0f5f8;--line:#dfe8ef;--muted:#51677b;--ocean:#006e67;--shadow:0 3px 12px #132d4412,0 1px 2px #132d4412}
+body{background:#f3f7fa;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.navline{box-shadow:none;border-bottom:1px solid var(--line);padding:0 clamp(14px,2.2vw,36px)}
+.wordmark{font-size:21px;letter-spacing:-.9px}
+.wordmark i{background:#087b76;border:0;width:36px;height:36px;box-shadow:inset 0 0 0 1px #08463b1a}
+.switcher{background:#edf3f7;padding:4px;border-radius:14px;gap:3px}
+.switcher a,.navline .accountButton{border-radius:11px;font-size:14px}
+.switcher a[aria-current],.modes button[aria-pressed=true]{background:white;color:#006e67;box-shadow:0 1px 4px #10264022}
+.switcher a:hover{color:#006e67}
+.dispatch button,.operations button,.experiment button{border-radius:12px;transition:box-shadow .15s,background .15s}
+.dispatch button:focus-visible{outline-offset:-2px}
+.place{flex:1;min-width:0}
+.place small,.forecastHeader small{font-size:10px;letter-spacing:1.6px;font-weight:750;color:var(--ocean)}
+.heading{gap:7px;padding:18px 22px 14px}
+.heading h1{font-size:24px;line-height:1.2;letter-spacing:-.85px}
+.dispatch .tallToggle{display:none}
+.heading button,.maptools button{border-radius:13px}
+.maptools .addpin{background:var(--ink);color:white}
+.maptools .active{background:#006e67}
+.mapnotice,.warning{left:20px;max-width:calc(100% - 250px);border-radius:13px;font-size:13px;line-height:20px}
+.mapnotice{top:19px;padding:12px 15px}
+.mapnotice:before{content:"";display:inline-block;width:8px;height:8px;background:#008780;border-radius:50%;margin-right:8px}
+.mapnotice:has(em):before{background:#bc302e}
+.tiles .leaflet-tile-pane{filter:saturate(.6) contrast(.95) brightness(1.03)}
+.mapKey{position:absolute;left:18px;bottom:26px;max-width:calc(100% - 95px);padding:5px;display:flex;gap:3px;background:white;border-radius:16px;z-index:2;box-shadow:var(--shadow);overflow:auto;scrollbar-width:thin}
+.mapKey button{white-space:nowrap;min-height:36px;font-size:13px;padding:7px 11px;gap:6px}
+.mapKey button[aria-pressed=true]{background:var(--ink);color:white}
+.mapKey i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff66}
+@media(min-width:821px){
+ .workspace{display:grid;grid-template-columns:clamp(374px,32vw,464px) minmax(0,1fr);grid-template-rows:100%;background:white}
+ .sheet{position:relative;inset:auto;grid-area:1/1;width:100%;border-radius:0;border-right:1px solid var(--line);box-shadow:5px 0 18px #1738540d}
+ .mapstage{position:relative;inset:auto;grid-area:1/2;min-width:0}
+ .scroll{padding:16px 22px 8px;scrollbar-width:thin;scrollbar-color:#bed1db transparent}
+ .footer{padding:14px 21px}
+ .tabs,.totals{margin-inline:21px}
+}
+.tabs{border-radius:14px}
+.tabs .tabon{color:#006e67}
+.totals{background:#102e46;box-shadow:inset 0 1px 0 #ffffff12;gap:12px;border-radius:16px}
+.totals strong,.forecastHero,.schedule,.mapnotice,.trafficBars{font-variant-numeric:tabular-nums}
+.totals span{color:#b9d5e3}
+.totals svg{color:var(--aqua)}
+.totals strong{font-size:18px}
+.num{background:#e1f6f3;color:#00665f;border-radius:11px}
+.stoprow summary{padding:13px 0}
+.stoprow details[open]{padding-bottom:10px}
+.stopname{font-size:14px}
+.dispatch .deleteStop{background:transparent;color:#7c8e9d}
+.dispatch .deleteStop:hover{color:#a32630;background:#fff0f1}
+.sheet summary small{border-radius:8px;font-variant-numeric:tabular-nums}
+.dispatch .clearAll{background:#fff4f3;min-height:36px}
+.lookup form,.searchbox{border:1px solid var(--line);border-radius:13px;background:#f6f9fb}
+.lookup form{padding:4px}
+.lookup input,.searchbox input{background:transparent}
+.lookup form button{background:var(--ink);color:white}
+.lookup small{font-size:12px;line-height:1.5}
+.depotbox,.impact .benchmark,.impact .contingency{background:#f1f6f9;border-radius:14px}
+.dispatch .go,.operations .launch,.experiment .primary,.dispatch .forecastFoot button:last-child{background:#00756d;color:white;border-radius:13px}
+.dispatch .go:hover,.operations .launch:hover,.experiment .primary:hover,.dispatch .forecastFoot button:last-child:hover{background:#005e57}
+.footer{border-top:1px solid var(--line);box-shadow:none}
+.dispatch .launch{background:white;border:1px solid #c8d8df;color:var(--ink)}
+.dispatch .launch:hover{background:#f4f8fa}
+.dispatch .trip{border-radius:13px}
+.impact p,.impact small{font-size:13px}
+.impact .replay{border-radius:15px}
+.impact .replay button{background:var(--aqua);color:var(--ink)}
+.operations,.experiment{padding-top:27px}
+.operations article,.experiment article,.experiment aside,.experiment details,.operations details{box-shadow:0 2px 6px #132e4106;border:1px solid var(--line);border-radius:17px}
+.operations .modes{background:#e6eef3;border-radius:16px}
+.modes button{background:transparent}
+.operations .fleetMap{border:1px solid var(--line);border-radius:18px}
+.studyGrid fieldset{background:#f8fbfc;padding:14px}
+.driverCard h1{font-size:26px}
+.operations input,.operations select,.experiment input,.experiment select{border-radius:11px}
+.dispatch .forecastLink{display:flex;justify-content:flex-start;text-align:left;width:100%;padding:14px;gap:12px;color:#005e59;background:#e4f7f3;border:1px solid #c3eae4;margin-top:12px;border-radius:15px}
+.forecastLink span{display:grid;gap:3px;flex:1}
+.forecastLink small{font-size:12px;color:#306960}
+.forecastLink strong{font-size:16px;line-height:1.3}
+.forecastNote{margin:7px 2px}
+.forecastDialog{margin:auto;color:var(--ink);border:none;border-radius:22px;padding:0;width:min(580px,95vw);max-height:min(92dvh,900px);box-shadow:0 20px 100px #091d3b42}
+.forecastDialog[open]{display:flex;flex-direction:column}
+.forecastDialog::backdrop{background:#0e263b85;backdrop-filter:blur(3px)}
+.forecastHeader,.forecastFoot,.chartTitle,.axis,.goals{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.forecastHeader,.forecastFoot{padding:16px 22px;flex:none}
+.forecastHeader{border-bottom:1px solid var(--line)}
+.forecastHeader h2{font-size:23px;letter-spacing:-.8px;margin:0}
+.forecastHeader button,.forecastFoot button,.forecastBody form button{background:var(--mist)}
+.forecastBody{padding:18px 22px;overflow:auto;overscroll-behavior:contain;min-height:0}
+.forecastBody label{font-weight:600;min-width:0;display:grid;gap:5px}
+.forecastBody input,.forecastBody select{min-width:0;width:100%;padding:10px 8px;border-color:#ccdbe4;font-size:15px;font-variant-numeric:tabular-nums}
+.forecastBody input[type=range]{accent-color:var(--ocean);padding:0}
+.timeGrid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px}
+.goals{background:var(--mist);padding:4px;border-radius:13px;margin:14px 0;gap:4px}
+.goals button{flex:1;font-size:14px;background:transparent;padding:6px}
+.goals button[aria-pressed=true]{box-shadow:var(--shadow);color:var(--ocean);background:white}
+.forecastHero{background:#102e46;color:white;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:17px;border-radius:16px;font-size:13px}
+.forecastHero strong{grid-area:1/2/3/3;letter-spacing:-1px;font-size:32px;color:#68eddb}
+.forecastHero small{grid-column:1/-1;color:#bcdae8;margin-top:6px}
+.forecastHero span:first-child{font-size:16px;font-weight:700}
+.chartTitle{margin:16px 0 10px;flex-wrap:wrap}
+.chartTitle strong{font-size:14px}
+.trafficBars{display:flex;gap:2px;height:78px;overflow:auto;background:repeating-linear-gradient(0deg,#eaf0f4 0px,#eaf0f4 1px,transparent 1px,transparent 25px)}
+.trafficBars button{min-width:2px;flex:1;height:100%;padding:0;align-items:flex-end;display:flex;background:transparent}
+.trafficBars button i{display:block;width:90%;max-width:42px;border-radius:5px 5px 0 0;background:#9bb5c8}
+.trafficBars button[data-late=true] i{background:#d97770}
+.trafficBars button:hover i,.trafficBars button[aria-pressed=true] i{background:#00756d}
+.trafficBars button[data-late=true][aria-pressed=true] i{background:#a52f2c}
+.axis span{font-size:11px;color:#536d82}
+.axis{margin:6px 0 14px}
+.forecastBody p{line-height:1.5;font-size:13px}
+.forecastBody [role=alert]{color:#a43a1f}
+.forecastReadout{color:var(--ocean);font-weight:650}
+.forecastBody details summary{font-size:14px}
+.forecastBody form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.forecastFoot{border-top:1px solid var(--line)}
+.forecastFoot button:last-child{flex:1}
+@media(max-width:820px){
+ .navline{padding-inline:12px}
+ .mapnotice,.warning{left:10px;top:10px;padding:9px 10px;font-size:12px;max-width:calc(100% - 177px);line-height:1.3}
+ .warning{top:76px}
+ .mapKey{left:10px;bottom:20px;max-width:calc(100% - 74px);padding:3px}
+ .mapKey button{font-size:12px;padding:6px 9px;min-height:34px}
+ .dispatch .tallToggle{display:flex}
+ .sheet{height:57%;border-radius:20px 20px 0 0}
+ .dispatch.tall .mapstage{display:none}
+ .dispatch.tall .sheet{height:100%;border-radius:0}
+ .heading{padding:18px 15px 8px;gap:5px}
+ .heading h1{font-size:21px}
+ .place small{display:none}
+ .totals{gap:18px;border-radius:12px}
+ .totals strong{font-size:15px}
+ .scroll{padding:12px 15px}
+ .tabs,.totals{margin-inline:14px}
+ .dispatch .handle{min-height:20px}
+ .dispatch .handle svg{width:17px}
+ .tabs button{font-size:13px}
+ .lookup input,.searchbox input,.forecastBody input,.forecastBody select,.operations input,.operations select{font-size:16px}
+ .experiment,.operations{padding-top:15px}
+}
+@media(max-width:600px){
+ .wordmark{font-size:17px}
+ .switcher a{padding:8px 9px}
+ .wordmark i{height:32px;width:32px}
+ .forecastHeader,.forecastFoot,.forecastBody{padding:13px 15px}
+ .forecastHeader h2{font-size:20px}
+ .forecastDialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:94dvh}
+ .forecastFoot{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ .timeGrid{grid-template-columns:1fr 1fr}
+ .timeGrid label:first-child{grid-column:1/-1}
+ .goals button{font-size:13px}
+ .forecastHero{padding:14px}
+ .forecastHero strong{font-size:28px}
+ .forecastHero span:first-child{font-size:14px}
+ .forecastBody form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .dispatch .tallToggle,.heading button{width:36px;min-height:36px}
+}
+@media(max-width:440px){
+ .wordmark{font-size:0;gap:0}
+ .navline{gap:4px;padding-inline:10px}
+ .switcher a{font-size:13px}
+ .mapnotice:before{display:none}
+ .axis{text-align:center}
+}
+@media(max-height:730px) and (max-width:820px){.sheet{height:64%}.footer small{display:none}.totals{padding:4px 9px}.heading{padding-top:16px}.tabs button{min-height:32px}}
+@media(max-height:550px) and (max-width:820px){.dispatch .sheet{min-height:400px}.workspace{min-height:650px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+

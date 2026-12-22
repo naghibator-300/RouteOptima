@@ -47,7 +47,7 @@ export default function CityMap({live,elapsed,base,center,stops,plan,focus,addin
       L.marker(pt,{icon,title:label,opacity:i&&focus>=0&&van!==focus?.5:1}).bindTooltip(tip).addTo(layer)
     })
     const bounds=L.latLngBounds(focus>=0&&plan?plan.lines[focus]:[...pins,...(plan?.lines.flat()??[])])
-    const fit=()=>m.fitBounds(bounds,{paddingTopLeft:[!live&&m.getSize().x>820?433:25,65],paddingBottomRight:[50,35],maxZoom:15,animate:false})
+    const fit=()=>m.fitBounds(bounds,{paddingTopLeft:[28,72],paddingBottomRight:[48,live?36:68],maxZoom:15,animate:false})
     fit()
     m.on('resize',fit)
     return ()=>{m.off('resize',fit);layer.remove()}

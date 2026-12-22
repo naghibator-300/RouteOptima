@@ -2,11 +2,12 @@
 import {useAuth} from './Account'
 import {launch} from '../lib/fleet'
 import AddressSearch from './AddressSearch'
-import Impact,{archive,type Snapshot} from './Impact'
+import Departure from './Departure'
+import Impact,{clock,archive,type Snapshot} from './Impact'
 import Nav from './Nav'
 import dynamic from 'next/dynamic'
 import {useEffect,useRef,useState} from 'react'
-import {Route,Truck,Search,MapPin,Plus,RotateCcw,Download,Navigation,Clock3,Fuel,PackageCheck,Trash2,SlidersHorizontal,LocateFixed,ChevronUp,LoaderCircle,ChevronRight} from 'lucide-react'
+import {Maximize2,Minimize2,Route,Truck,Search,MapPin,Plus,RotateCcw,Download,Navigation,Clock3,Fuel,PackageCheck,Trash2,SlidersHorizontal,LocateFixed,ChevronUp,LoaderCircle,ChevronRight} from 'lucide-react'
 import {depot,sample,palette,recover,route,type Plan,type Stop,type Point} from '../lib/roads'
 const CityMap=dynamic(()=>import('./CityMap'),{ssr:false,loading:()=> <div className="mapbox">Opening map…</div>})
 const sum=(a:number[])=>a.reduce((s,n)=>s+n,0)
@@ -32,6 +33,7 @@ export default function Dashboard(){
  const [plan,setPlan]=useState<Plan|null>(null),[focus,setFocus]=useState(-1)
  const [adding,add]=useState(false),[panel,view]=useState('Stops')
  const [busy,loading]=useState(false),[error,report]=useState('')
+ const [tall,expand]=useState(false)
  const [compact,collapse]=useState(false),[query,search]=useState(''),[center,recenter]=useState(0)
  const scroller=useRef<HTMLDivElement>(null)
  const [baseName,setBaseName]=useState('')
@@ -151,7 +153,7 @@ export default function Dashboard(){
    {label:'Fleet time',icon:Clock3,value:plan?Math.round(sum(plan.minutes)):'—',unit:'min',sub:'Travel, waiting & service'},
    {label:'Fuel estimate',icon:Fuel,value:plan?litres.toFixed(1):'—',unit:'L',sub:plan?(litres*opts.price).toFixed(2)+' MDL fuel cost':opts.price+' MDL per litre'}
  ]
- return <div className={'dispatch '+(compact?'compact':'')}>
+ return <div className={'dispatch '+(compact?'compact':tall?'tall':'')}>
  <Nav/>
  <div className="workspace">
  <div className="mapstage">
@@ -160,11 +162,13 @@ export default function Dashboard(){
  <button className="locate" aria-label="Fit all stops" title="Fit all stops" onClick={()=>{setFocus(-1);recenter(center+1)}}><LocateFixed/></button>
  <button className={adding||moving?'addpin active':'addpin'} disabled={busy||(!moving&&stops.length>=40)} onClick={()=>{const start=!adding&&!moving;move(false);add(start);collapse(start);report('')}}><Plus/>{adding||moving?'Cancel pin':'Add stop'}</button>
  </div>
- <div className="mapnotice" role="status">{error?<em>{error}</em>:rescuing?'Reassigning deliveries…':moving?'Tap the map to move the depot':adding?'Tap the map to place your stop':busy?'Finding driving routes…':plan?.rescue?.estimated?'Estimated recovery · '+plan.missed.length+' unassigned':plan?plan.missed.length?plan.missed.length+' unassigned stops':'All stops assigned':'Chișinău · 08:00 departure'}</div>
+ {plan&&plan.routes.length>0&&<div className="mapKey" aria-label="Filter van routes"><button aria-pressed={focus===-1} onClick={()=>setFocus(-1)}>All</button>{plan.routes.map((_,i)=><button key={i} aria-pressed={focus===i} onClick={()=>setFocus(focus===i?-1:i)}><i style={{background:palette[i]}}/>Van {i+1}</button>)}</div>}
+ <div className="mapnotice" role="status">{error?<em>{error}</em>:rescuing?'Reassigning deliveries…':moving?'Tap the map to move the depot':adding?'Tap the map to place your stop':busy?'Finding driving routes…':plan?.rescue?.estimated?'Estimated recovery · '+plan.missed.length+' unassigned':plan?plan.missed.length?plan.missed.length+' unassigned stops':plan.forecast?'Departure '+clock(0,plan)+' · '+plan.forecast.date:'All stops assigned':'Chișinău · 08:00 departure'}</div>
  </div>
  <div className="sheet">
  <button className="handle" aria-expanded={!compact} onClick={()=>collapse(!compact)} aria-label={compact?'Expand planner':'Collapse planner'}><ChevronUp size={20}/></button>
- <div className="heading"><h1>Route planner</h1>
+ <div className="heading"><div className="place"><small>CHIȘINĂU · MD</small><h1>Route planner</h1></div>
+ <button className="tallToggle" aria-label={tall?'Show map':'Enlarge planner'} onClick={()=>{collapse(false);expand(!tall)}}>{tall?<Minimize2/>:<Maximize2/>}</button>
  <button onClick={()=>{change(sample);setOpts(config);relocate(depot)}} aria-label="Reset demo" title="Reset demo"><RotateCcw/></button>
  <button disabled={incomplete} onClick={download} aria-label="Export plan" title="Export plan"><Download/></button></div>
  {plan&&<div className="totals">{stats.map(({label,icon:Icon,value,unit,sub})=><div key={label} title={sub}><span><Icon size={14}/>{label}</span><strong>{value} {unit}</strong></div>)}</div>}
@@ -188,9 +192,11 @@ export default function Dashboard(){
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
  {cached&&<small>{cached}</small>}
+ {!plan.rescue&&plan.routes.length>0&&<Departure plan={plan} stops={stops} disabled={busy||rescuing} pause={()=>play(false)} apply={next=>{setPlan(next);play(false);seek(0);markCached('');report('');notify('')}}/>}
+ {plan.forecast&&<p className="forecastNote">Forecast · +{Math.round(plan.forecast.delay)} min of traffic across vans{plan.rescue?' before recovery':''}. Start dispatch manually.</p>}
  {!plan.rescue&&plan.routes.length>0&&<button className="launch" disabled={rescuing||busy} onClick={async()=>{
    if(!user){report('Log in first, then optimize your route to dispatch.');return}
-   if(!confirm('Start a live dispatch now? Use public stops only. Assigned drivers will see their delivery locations.'))return
+   if(!confirm((plan.forecast?'Scheduled for '+plan.forecast.date+' at '+clock(0,plan)+'. Starting now rechecks the delivery windows for the current time. ':'')+'Start a live dispatch now? Use public stops only. Assigned drivers will see their delivery locations.'))return
    loading(true)
    try{
      await launch({id:Date.now(),name:'Dispatch',plan,opts,base,baseName,stops})
@@ -216,10 +222,10 @@ export default function Dashboard(){
  <label>Vehicles<select value={opts.fleet} onChange={e=>{reset();setOpts({...opts,fleet:+e.target.value})}}>{palette.map((_,i)=><option key={i}>{i+1}</option>)}</select></label>
  {(['capacity','rate','price'] as const).map((k,i)=><label key={k}>{['Capacity per van (kg)','Consumption (L / 100 km)','Fuel price (MDL / L)'][i]}<Numeric value={opts[k]} update={v=>{reset();setOpts({...opts,[k]:v})}}/></label>)}
  <label>Algorithm<select value={opts.method} onChange={e=>{reset();setOpts({...opts,method:e.target.value})}}>{['Rebalance','Hybrid','ACO','GA','Greedy + 2-Opt','Greedy'].map(m=><option key={m}>{m}</option>)}</select></label>
- <p>Rebalance moves stops between vans after Hybrid runs ant colony optimization and 2-Opt. Each delivery takes four minutes. Driving times exclude live traffic.</p></div>}
+ <p>Rebalance moves stops between vans after Hybrid runs ant colony optimization and 2-Opt. Each delivery takes four minutes. Compare traffic estimates in Routes after optimization.</p></div>}
  </div>
 
  <div className="footer"><button className="go" disabled={rescuing||!stops.length} onClick={busy?reset:()=>run()}>{busy?<LoaderCircle/>:<Navigation fill="currentColor"/>}{busy?'Cancel routing':'Optimize routes'}</button>
- <small>Public pins only · OSRM · Estimates without traffic</small></div>
+ <small>Public pins only · OSRM · No live traffic feed</small></div>
  </div></div></div>
 }

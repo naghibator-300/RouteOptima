@@ -10,7 +10,7 @@ export const sample:Stop[]=[
 export const palette=['#215ded','#008269','#ca5905','#8538c1','#be286b','#157792']
 export type Leg={id:number,depart:number,arrival:number,start:number,end:number,from:number,to:number}
 export type Rescue={failed:number,at:number,point:Point,estimated:boolean,transfers:number[][],unserved:number[],beforeKm:number,peak:number[]}
-export type Plan={rescue?:Rescue,timeline:Leg[][],comparison:{baseline:number,selected:number,missed:number[],oneLess:number[]},lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
+export type Plan={forecast?:Forecast,rescue?:Rescue,timeline:Leg[][],comparison:{baseline:number,selected:number,missed:number[],oneLess:number[]},lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
 const host=(process.env.NEXT_PUBLIC_OSRM_URL||'https://router.project-osrm.org').replace(/\/$/,'')
 let last=0
 async function request(service:string,pts:Point[],options:string,signal:AbortSignal){
@@ -105,6 +105,9 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
      plan.timeline.push([{id:-2,depart:0,arrival:at,start:at,end:at,from:0,to:0}])
    }
  }
+ const profile=plan.forecast
+ const offset=profile?profile.departure-480:0
+ const drive=(minutes:number,t:number)=>profile?trafficMinutes(minutes,profile.departure+t,profile.factors):minutes
  const weight=(ids:number[])=>ids.reduce((s,id)=>s+stops[id-1].kg,0)
  const states=plan.timeline.map((legs,v)=>{
    const line=plan.lines[v],current=legs.find(l=>l.end>at)
@@ -158,10 +161,10 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
  function finish(v:number,seq:number[]){
    let t=states[v].time,prev=origin(v)
    for(const id of [...seq,0]){
-     t+=costs[prev][idx(id)]
+     t+=drive(costs[prev][idx(id)],t)
      if(id>0){
-       t=Math.max(t,stops[id-1].start)
-       if(t>stops[id-1].end)return Infinity
+       t=Math.max(t,stops[id-1].start-offset)
+       if(t>stops[id-1].end-offset)return Infinity
      }
      t+=service(id);prev=idx(id)
    }
@@ -223,17 +226,17 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
      for(const id of [...seqs[v],0]){
        const dest=idx(id),from=line.length,depart=t,seg=legs[cursor++]
        if(estimated){
-         line.push(pts[prev],pts[dest]);t+=costs[prev][dest];km+=metric(pts[prev],pts[dest])*1.3
+         line.push(pts[prev],pts[dest]);t+=drive(costs[prev][dest],t);km+=metric(pts[prev],pts[dest])*1.3
        }else{
-         t+=seg.duration/60;km+=seg.distance/1000
+         t+=drive(seg.duration/60,t);km+=seg.distance/1000
          for(const step of seg.steps)for(const [lng,lat] of step.geometry.coordinates)line.push([lat,lng])
        }
        if(line.length===from||!Number.isFinite(t+km))throw Error('Incomplete rescue directions.')
        const arrival=t
        if(id===-1){load+=weight(transfers[v]);peak[v]=Math.max(peak[v],load)}
        if(id>0){
-         t=Math.max(t,stops[id-1].start)
-         if(t>stops[id-1].end)throw Error('Road directions exceed a delivery deadline. Original plan retained.')
+         t=Math.max(t,stops[id-1].start-offset)
+         if(t>stops[id-1].end-offset)throw Error('Road directions exceed a delivery deadline. Original plan retained.')
          load-=stops[id-1].kg
        }
        if(load>cap+1e-8||load< -1e-8)throw Error('Invalid transfer load.')
@@ -253,4 +256,79 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
  const all=[...next.routes.flat(),...next.missed]
  if(all.length!==stops.length||new Set(all).size!==stops.length)throw Error('Invalid delivery count.')
  return next
+}
+
+export type Observation={weekend:boolean,hour:number,ratio:number}
+export type Profile={date:string,peak:number,factors:number[],samples:number}
+type Forecast=Profile&{departure:number,original:Leg[][],delay:number}
+export function cityDate(){
+ const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Chisinau',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+ return parts
+}
+export function weekend(date:string){
+ return [0,6].includes(new Date(date+'T12:00:00Z').getUTCDay())
+}
+// Weekday rush intervals from the Chișinău street-count study linked in the UI.
+// Magnitudes are assumptions. Two prior observations smooth each hourly sample.
+export function profile(date:string,peak:number,observations:Observation[]):Profile{
+ const off=weekend(date)
+ const history=observations.filter(o=>o.weekend===off)
+ const factors=Array.from({length:48},(_,slot)=>{
+   const hour=slot/2
+   const rush=(hour>=7.5&&hour<9)||(hour>=17.5&&hour<19)
+   const shoulder=(hour>=7&&hour<9.5)||(hour>=17&&hour<19.5)
+   const severity=off?(hour>=10&&hour<17?.25:0):rush?1:shoulder?.5:hour>=9.5&&hour<17?.2:0
+   const prior=1+peak/100*severity
+   const samples=history.filter(o=>o.hour===Math.floor(hour))
+   return (prior*2+samples.reduce((sum,o)=>sum+o.ratio,0))/(2+samples.length)
+ })
+ return {date,peak,factors,samples:history.length}
+}
+// Consume free-flow driving minutes at the speed prevailing in each half hour.
+export function trafficMinutes(base:number,at:number,factors:number[]){
+ let t=at,left=base
+ const cycle=factors.reduce((sum,x)=>sum+30/x,0)
+ if(left>=cycle){const days=Math.floor(left/cycle);t+=days*1440;left-=days*cycle}
+ for(let i=0;i<50&&left>1e-8;i++){
+   const slot=Math.floor(t/30),factor=factors[slot%48],room=(slot+1)*30-t
+   if(left*factor<=room)return t-at+left*factor
+   t+=room;left-=room/factor
+ }
+ return t-at
+}
+export function predict(plan:Plan,stops:Stop[],p:Profile,departure:number){
+ const original=plan.forecast?.original??plan.timeline
+ const late:number[]=[]
+ let delay=0
+ const timeline=original.map(trip=>{
+   let time=0
+   return trip.map(l=>{
+     const depart=time,base=l.arrival-l.depart,drive=trafficMinutes(base,departure+depart,p.factors)
+     const arrival=depart+drive,stop=l.id>0?stops[l.id-1]:null
+     const start=stop?Math.max(arrival,480+stop.start-departure):arrival
+     if(stop&&departure+start>480+stop.end+1e-7)late.push(l.id)
+     delay+=drive-base
+     time=start+(l.end-l.start)
+     return {...l,depart,arrival,start,end:time}
+   })
+ })
+ const minutes=timeline.map(trip=>trip.at(-1)?.end??0)
+ const total=minutes.reduce((sum,t)=>sum+t,0)
+ const finish=departure+Math.max(0,...minutes)
+ const updated:Plan={...plan,timeline,minutes,forecast:{...p,departure,original,delay}}
+ return {departure,finish,total,delay,late,updated}
+}
+export function departures(plan:Plan,stops:Stop[],p:Profile,first:number,last:number,priority:'duration'|'finish'){
+ const options:ReturnType<typeof predict>[]=[]
+ if(plan.rescue||!plan.routes.length||first<0||last>=1440||last<first)return {options,best:undefined}
+ for(let m=first;m<=last;m+=15)options.push(predict(plan,stops,p,m))
+ const feasible=options.filter(o=>!o.late.length)
+ const score=(o:typeof options[number])=>priority==='finish'?o.finish:o.total
+ const best=feasible.sort((a,b)=>Math.round(score(a)*1000)-Math.round(score(b)*1000)||a.departure-b.departure)[0]
+ return {options,best}
+}
+export function unforecast(plan:Plan):Plan{
+ if(!plan.forecast||plan.rescue)return plan
+ const {forecast,...rest}=plan
+ return {...rest,timeline:forecast.original,minutes:forecast.original.map(t=>t.at(-1)?.end??0)}
 }

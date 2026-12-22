@@ -1,5 +1,5 @@
 import {client} from './cloud'
-import {recover,type Point} from './roads'
+import {predict,cityDate,recover,type Point} from './roads'
 import type {Snapshot} from '../app/Impact'
 
 export type Task={id:number,name:string,pt:Point,kg:number}
@@ -16,6 +16,14 @@ function tasks(s:Snapshot,i:number){
 }
 export async function launch(snapshot:Snapshot){
  if(!client)throw Error('Sign in first.')
+ const forecast=snapshot.plan.forecast
+ if(forecast){
+   if(forecast.date!==cityDate())throw Error('Scheduled for a different day. Choose today or reset the forecast.')
+   const [hours,minutes]=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Chisinau',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number)
+   const result=predict(snapshot.plan,snapshot.stops,forecast,hours*60+minutes)
+   if(result.late.length)throw Error('Starting now misses stops '+result.late.join(', ')+'. Adjust delivery windows first.')
+   snapshot={...snapshot,plan:result.updated}
+ }
  const vans=snapshot.plan.routes.map((_,i)=>({code:crypto.randomUUID(),pt:snapshot.plan.snapped[0],done:0,tasks:tasks(snapshot,i)}))
  const {error}=await client.from('live_fleets').insert({snapshot,vans})
  if(error)throw Error(error.code==='23505'?'End the existing dispatch in Fleet first.':'Cannot start dispatch. Check your account and connection.')

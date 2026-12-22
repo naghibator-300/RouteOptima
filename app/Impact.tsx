@@ -36,8 +36,8 @@ export async function archive(action?:Snapshot|number,owner?:string){
    }
  })
 }
-export function clock(t:number){
- const m=Math.floor(480+t)
+export function clock(t:number,plan?:Plan){
+ const m=Math.floor((plan?.forecast?.departure??480)+t)
  return (m>=1440?'+'+Math.floor(m/1440)+'d ':'')+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 }
 const fix=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2})
@@ -56,7 +56,7 @@ function DriverManifest({plan,stops,time,focus,onFocus}:Pick<Props,'plan'|'stops
        <strong>{drivers[v]} · Van {v+1}</strong>
        <small>{done} of {plan.routes[v].length} delivered · {plan.km[v].toFixed(1)} km</small>
        {trip.map((leg,i)=>{
-         const stamp=clock(leg.start)
+         const stamp=clock(leg.start,plan)
          if(leg.id===0)return <p key={i}>{stamp} · Return to depot</p>
          if(leg.id===-2)return <p key={i}>{stamp} · {plan.rescue?.failed===v?'Breakdown':'Replanned'}</p>
          if(leg.id===-1)return <p key={i}>{stamp} · Collect {plan.rescue?.transfers[v].map(id=>parcels[stops[id-1].name].id).join(', ')}</p>
@@ -87,13 +87,13 @@ export default function Impact({demo,focus,onFocus,cloud,rescuing,fail,plan,opts
  const net=delta*Number(days)-12*Number(monthly)
  return <div className="impact">
  {finish>0&&<div className="replay">
- <div className="summary"><strong>Trip replay · {clock(time)}</strong><button disabled={rescuing} onClick={()=>{if(time>=finish)seek(0);play(!playing)}}>{playing?'Pause':time>=finish?'Replay':'Play'}</button></div>
+ <div className="summary"><strong>Trip replay · {clock(time,plan)}</strong><button disabled={rescuing} onClick={()=>{if(time>=finish)seek(0);play(!playing)}}>{playing?'Pause':time>=finish?'Replay':'Play'}</button></div>
  <input aria-label="Simulated minutes from departure" disabled={rescuing} type="range" min={0} max={finish} step="any" value={time} onChange={e=>{play(false);seek(+e.target.value)}}/>
  <small>Simulation · {done} of {stops.length} delivered · 5 min/sec</small>
  </div>}
  {demo&&<DriverManifest plan={plan} stops={stops} time={time} focus={focus} onFocus={onFocus}/>}
- {rescue?<div className="incident"><h2>Van {rescue.failed+1} · stopped at {clock(rescue.at)}</h2>
- {rescue.transfers.map((ids,v)=>ids.length?<p key={v}><b>Van {v+1}</b> collects {ids.map(id=>stops[id-1].name).join(', ')} at {clock(plan.timeline[v].find(l=>l.id===-1)!.start)}.</p>:null)}
+ {rescue?<div className="incident"><h2>Van {rescue.failed+1} · stopped at {clock(rescue.at,plan)}</h2>
+ {rescue.transfers.map((ids,v)=>ids.length?<p key={v}><b>Van {v+1}</b> collects {ids.map(id=>stops[id-1].name).join(', ')} at {clock(plan.timeline[v].find(l=>l.id===-1)!.start,plan)}.</p>:null)}
  {rescue.unserved.length>0&&<p className="alert">No feasible takeover found for {rescue.unserved.length} parcels. Dispatch assistance needed.</p>}
  <p>{rescue.estimated?'Routing unavailable. Dashed paths use estimated travel.':'Pickup routes use road directions.'} Allow five minutes per transfer. Simulation only.</p>
  <p>Distance estimate changed from {fix(rescue.beforeKm)} to {fix(plan.km.reduce((a,b)=>a+b,0))} km. Optimize again to reset the incident.</p></div>:
@@ -127,7 +127,7 @@ export default function Impact({demo,focus,onFocus,cloud,rescuing,fail,plan,opts
  <details><summary>Delivery times & loads</summary>
  {plan.timeline.map((trip,i)=><div key={i} className="schedule" style={{borderColor:palette[i]}}>
  <strong>Van {i+1} · {fix(rescue?.peak[i]??plan.routes[i].reduce((s,id)=>s+stops[id-1].kg,0))}/{opts.capacity} kg peak</strong>
- {trip.map((leg,index)=><p key={index}>{clock(leg.start)} · {leg.id===-2?(rescue?.failed===i?'Breakdown':'Replanned'):leg.id===-1?'Collect parcels (5 min)':leg.id?leg.id+'. '+stops[leg.id-1].name:'Return to depot'}{leg.start>leg.arrival?' · wait '+fix(leg.start-leg.arrival)+' min':''}</p>)}</div>)}
+ {trip.map((leg,index)=><p key={index}>{clock(leg.start,plan)} · {leg.id===-2?(rescue?.failed===i?'Breakdown':'Replanned'):leg.id===-1?'Collect parcels (5 min)':leg.id?leg.id+'. '+stops[leg.id-1].name:'Return to depot'}{leg.start>leg.arrival?' · wait '+fix(leg.start-leg.arrival)+' min':''}</p>)}</div>)}
  </details>
  <div className="keep"><input aria-label="Plan name" placeholder="Plan name" maxLength={50} value={name} onChange={e=>setName(e.target.value)}/><button disabled={rescuing} onClick={()=>save(name.trim()||'Dispatch')}>Save plan</button></div>
  <small>{cloud?'Save to your Supabase account.':'Saved in this browser.'} Open Settings to restore or delete.</small>
