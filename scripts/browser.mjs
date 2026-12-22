@@ -9,7 +9,7 @@ try{
    try{if((await fetch(origin)).ok)break}catch{}
    await new Promise(r=>setTimeout(r,300))
  }
- browser=await chromium.launch()
+ browser=await chromium.launch({channel:'chrome'})
  for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:844}})
    const errors=[]
