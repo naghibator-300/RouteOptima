@@ -1,4 +1,5 @@
 ﻿'use client'
+import Nav from '../Nav'
 import {useEffect,useState} from 'react'
 import solve from '../../lib/solver.cjs'
 import {historyOf,storageName,type Run} from '../../lib/store'
@@ -53,9 +54,9 @@ export default function Planner(){
   const metrics=[['Distance',r.km.toFixed(1)+' km'],['Est. fuel',litres.toFixed(2)+' L'],['Est. fuel cost',(litres*settings[3]).toFixed(2)+' MDL'],['Stops served',(data.length-r.missed.length)+' / '+data.length]]
   function apply(){calculate(text.trim().split(/\r?\n/).map(line=>line.split(',').map(s=>s.trim()?Number(s):NaN)))}
   return <>
-    <header><b>◈ Route<span>Optima</span></b><small><a style={{color:"white"}} href="/">← Road planner</a></small></header>
-    <main>
-      <div className="row"><div><h1>Dispatch lab</h1><p>Chișinău scenario · Synthetic coordinates · 08:00 departure</p></div>
+    <Nav lab/>
+    <main className="experiment">
+      <div className="row"><div><h1>Research lab</h1><p>Compare four routing methods on a simulated delivery network.</p></div>
       <div><button onClick={()=>{select('Hybrid');calculate(demo,defaults)}}>Reset demo</button>{' '}
       <button className="primary" disabled={busy||dirty} onClick={save}>Save run</button></div></div>
       <article className="row">
@@ -66,19 +67,19 @@ export default function Planner(){
       <p role="status">{status||(dirty?'Changes pending. Compare routes to update the results.':'')}</p>
       <section>{metrics.map(([name,value])=><article key={name}><small>{name}</small><strong>{value}</strong></article>)}</section>
       <div className="grid">
-        <article><div className="row"><h2>Route diagram</h2><small>{selected} · {r.routes.length} vehicles used</small></div>
+        <article><div className="row"><h2>Simulation map</h2><small>{selected} · {r.routes.length} vehicles used</small></div>
           <svg viewBox="0 0 600 430" aria-label="Delivery routes with depot at centre" onClick={e=>{
             if(dirty)return message('Apply pending changes before adding stops.')
             const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
             calculate([...data,[+((p.x-300)/scale).toFixed(2),+((215-p.y)/scale).toFixed(2),10,0,240]])
           }}>
-            <defs><pattern id="grid" x="300" y="215" width={grid} height={grid} patternUnits="userSpaceOnUse"><path d={'M0 '+grid+' V0 H'+grid} stroke="#d9e2eb" fill="none"/></pattern></defs>
+            <defs><pattern id="grid" x="300" y="215" width={grid} height={grid} patternUnits="userSpaceOnUse"><path d={'M0 '+grid+' V0 H'+grid} stroke="#cee6eb" fill="none"/></pattern></defs>
             <rect width="600" height="430" fill="url(#grid)"/>
             {r.routes.map((route,j)=><polyline key={j} points={[0,...route,0].map(xy).join(' ')} stroke={colors[j%5]} fill="none" strokeWidth="3"/>)}
             {data.map((row,j)=><g key={j} transform={'translate('+xy(j+1)+')'}>
               <title>Stop {j+1} · {row[2]} kg</title>
-              <circle r="12" fill={colors[r.routes.findIndex(route=>route.includes(j+1))%5]||'#ae1829'} stroke="white" strokeWidth="2"/>
-              <text y="4" textAnchor="middle" fill="white" fontSize="11">{j+1}</text></g>)}
+              <circle r="14" fill={colors[r.routes.findIndex(route=>route.includes(j+1))%5]||'#ae1829'} stroke="white" strokeWidth="2"/>
+              <text y="4" textAnchor="middle" fill="white" fontSize="12" fontWeight="700">{j+1}</text></g>)}
             <path d="M300 200l15 15-15 15-15-15Z" fill="#11253c" stroke="white"/>
           </svg>
           <p>◆ Depot · Grid spacing {Math.round(grid/scale)} km. Click to add a 10 kg stop or use the editor below.</p>
