@@ -59,7 +59,7 @@ try{
    await button('Settings').click()
    await page.locator('.history summary').click()
    await page.getByRole('button',{name:/^Test dispatch/}).click()
-   await page.getByText('Saved plan',{exact:false}).first().waitFor()
+   await page.locator('.scroll small').filter({hasText:/^Saved plan ·/}).waitFor()
    await button('Replan with 2 vans').click()
    await page.getByText(/Cannot reach OSRM|Road service returned|Routing failed|Failed to fetch/).waitFor()
    assert.deepEqual(errors,[])

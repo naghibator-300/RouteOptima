@@ -93,8 +93,18 @@ export function progress(line:Point[],leg:Leg,t:number){
  }
  return {pt:line[leg.to],cut:leg.to+1}
 }
-export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at:number,signal:AbortSignal){
+export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at:number,signal:AbortSignal,fleet=plan.routes.length){
  if(plan.rescue||!Number.isFinite(at)||at<0||!plan.timeline[failed])throw Error('Choose an active van.')
+ // Idle fleet vehicles can leave the depot to collect stranded parcels.
+ const dispatched=plan.routes.length
+ if(fleet>dispatched){
+   plan=structuredClone(plan)
+   for(let i=dispatched;i<fleet;i++){
+     plan.routes.push([]);plan.lines.push([plan.snapped[0]])
+     plan.km.push(0);plan.minutes.push(0)
+     plan.timeline.push([{id:-2,depart:0,arrival:at,start:at,end:at,from:0,to:0}])
+   }
+ }
  const weight=(ids:number[])=>ids.reduce((s,id)=>s+stops[id-1].kg,0)
  const states=plan.timeline.map((legs,v)=>{
    const line=plan.lines[v],current=legs.find(l=>l.end>at)
@@ -224,6 +234,10 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
    }
    next.lines[v]=line;next.timeline[v]=timeline;next.minutes[v]=t;next.km[v]=km
    next.routes[v]=timeline.filter(l=>l.id>0).map(l=>l.id)
+ }
+ while(next.routes.length>dispatched&&!next.routes.at(-1)?.length){
+   next.routes.pop();next.timeline.pop();next.km.pop();next.minutes.pop();next.lines.pop()
+   peak.pop();transfers.pop()
  }
  next.missed.push(...unserved)
  next.rescue={failed,at,point,transfers,unserved,estimated,beforeKm:plan.km.reduce((s,x)=>s+x,0),peak}

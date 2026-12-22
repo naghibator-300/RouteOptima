@@ -128,7 +128,7 @@ export default function Dashboard(){
    const ctrl=new AbortController()
    job.current?.abort();job.current=ctrl;setRescuing(true)
    try{
-     const updated=await recover(plan,stops,opts.capacity,v,elapsed,ctrl.signal)
+     const updated=await recover(plan,stops,opts.capacity,v,elapsed,ctrl.signal,opts.fleet)
      if(ctrl.signal.aborted)return
      setPlan(updated);setFocus(-1);markCached('');seek(elapsed)
    }catch(e){
