@@ -1,0 +1,169 @@
+{
+  "node": "v24.24.0",
+  "platform": "win32",
+  "runs": 720,
+  "summary": [
+    {
+      "method": "Greedy",
+      "complete": 120,
+      "medianMs": 0.8136,
+      "p95": 1.763
+    },
+    {
+      "method": "Greedy + 2-Opt",
+      "complete": 120,
+      "medianMs": 0.8018,
+      "p95": 1.7856
+    },
+    {
+      "method": "GA",
+      "complete": 90,
+      "medianMs": 3.6234,
+      "p95": 6.4722
+    },
+    {
+      "method": "ACO",
+      "complete": 120,
+      "medianMs": 14.1216,
+      "p95": 45.8983
+    },
+    {
+      "method": "Hybrid",
+      "complete": 120,
+      "medianMs": 25.4449,
+      "p95": 50.5696
+    },
+    {
+      "method": "Rebalance",
+      "complete": 120,
+      "medianMs": 19.3669,
+      "p95": 58.7466
+    }
+  ],
+  "pairs": [
+    {
+      "baseline": "Greedy",
+      "method": "Hybrid",
+      "n": 120,
+      "mean": 5.4169,
+      "lower": 4.8888,
+      "upper": 5.9338,
+      "wins": 120,
+      "bySize": [
+        {
+          "size": 50,
+          "n": 30,
+          "mean": 8.8334
+        },
+        {
+          "size": 100,
+          "n": 30,
+          "mean": 4.785
+        },
+        {
+          "size": 150,
+          "n": 30,
+          "mean": 4.0668
+        },
+        {
+          "size": 200,
+          "n": 30,
+          "mean": 3.9826
+        }
+      ]
+    },
+    {
+      "baseline": "Greedy",
+      "method": "Rebalance",
+      "n": 120,
+      "mean": 17.5071,
+      "lower": 16.5806,
+      "upper": 18.4502,
+      "wins": 120,
+      "bySize": [
+        {
+          "size": 50,
+          "n": 30,
+          "mean": 17.63
+        },
+        {
+          "size": 100,
+          "n": 30,
+          "mean": 18.5234
+        },
+        {
+          "size": 150,
+          "n": 30,
+          "mean": 17.2379
+        },
+        {
+          "size": 200,
+          "n": 30,
+          "mean": 16.637
+        }
+      ]
+    },
+    {
+      "baseline": "Hybrid",
+      "method": "Rebalance",
+      "n": 120,
+      "mean": 12.7338,
+      "lower": 11.8447,
+      "upper": 13.6489,
+      "wins": 118,
+      "bySize": [
+        {
+          "size": 50,
+          "n": 30,
+          "mean": 9.6565
+        },
+        {
+          "size": 100,
+          "n": 30,
+          "mean": 14.3949
+        },
+        {
+          "size": 150,
+          "n": 30,
+          "mean": 13.709
+        },
+        {
+          "size": 200,
+          "n": 30,
+          "mean": 13.1749
+        }
+      ]
+    },
+    {
+      "baseline": "Greedy + 2-Opt",
+      "method": "Rebalance",
+      "n": 120,
+      "mean": 13.5206,
+      "lower": 12.5372,
+      "upper": 14.5384,
+      "wins": 118,
+      "bySize": [
+        {
+          "size": 50,
+          "n": 30,
+          "mean": 12.8037
+        },
+        {
+          "size": 100,
+          "n": 30,
+          "mean": 14.3949
+        },
+        {
+          "size": 150,
+          "n": 30,
+          "mean": 13.709
+        },
+        {
+          "size": 200,
+          "n": 30,
+          "mean": 13.1749
+        }
+      ]
+    }
+  ]
+}

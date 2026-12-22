@@ -177,3 +177,55 @@ button:disabled{opacity:.5;cursor:default}
  .wordmark{font-size:16px}
 }
 
+
+.impact{margin:10px 0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.impact h2{font-size:15px;margin:0 0 6px}
+.impact p,.impact small,.history p{font-size:12px;margin:5px 0;line-height:1.5}
+.impact b{font-size:inherit;letter-spacing:0}
+.impact strong{font-size:16px}
+.impact button,.history button{background:#d5f5ff;font-size:13px;min-height:36px;padding:7px 12px}
+.impact .replay,.impact .benchmark,.impact .contingency,.impact .problem{padding:13px;border-radius:18px;background:#f1f7fa}
+.impact .replay{background:var(--ink);color:white}
+.impact .replay small{color:#b8e5ee}
+.replay input{width:100%;padding:0;margin:12px 0 0;accent-color:var(--aqua)}
+.impact .problem{background:#fff2eb}
+.impact .benchmark>strong{font-size:20px;color:#005969}
+.distance{margin:8px 0;font-size:12px}
+.distance span{float:right}
+.distance i,.studyBar i{display:block;height:8px;background:#8093a6;border-radius:10px;margin:4px 0}
+.distance+.distance i{background:#008899}
+.difference,.keep,.history>div{display:flex;gap:5px;margin-top:12px}
+.difference>div{flex:1;color:#395165;font-size:12px}
+.difference strong{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.keep input,.history button:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
+.impact details input,.impact select{width:100%;margin-bottom:6px}
+.schedule{border-left:4px solid;padding-left:10px}
+.vanIcon span{display:grid;place-items:center;color:white;font:800 12px system-ui;border:2px solid white;border-radius:8px;height:24px;box-shadow:0 2px 5px #122c45aa}
+.study{margin:19px 0 25px}
+.studygrid{display:grid;grid-template-columns:1fr 1.1fr;gap:5%;margin:14px 0}
+.studygrid>div{min-width:0}
+.study select{width:100%;color:var(--ink);font-weight:600}
+.studygrid strong{font-size:32px;color:#006f78}
+.studyBar{display:grid;grid-template-columns:68px 1fr 55px;align-items:center;font-size:13px;margin:8px 0}
+.studyBar div{background:#e9f4f6;border-radius:14px}
+.studyBar i{background:#058598;margin:0;height:12px}
+.studyBar span:last-child{text-align:right}
+.study table{font-size:13px}
+.study td,.study th{padding:8px 4px}
+.sources{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:600}
+.sources a,.impact a{color:#006579}
+.experiment .grid aside{overflow-x:auto}
+@media(max-width:820px){
+ .studygrid{grid-template-columns:1fr;gap:16px}
+ .study table{table-layout:fixed}
+ .study table th:first-child{width:31%}
+ .study td,.study th{padding:7px 1px;font-size:11px;overflow-wrap:anywhere}
+ .experiment .grid aside button{font-size:12px;padding:7px}
+}
+@media print{
+ .navline,.experiment>*:not(.study),.sources button{display:none!important}
+ .experiment .study{box-shadow:none}
+ .studygrid{display:block}
+ body{background:white}
+}
+

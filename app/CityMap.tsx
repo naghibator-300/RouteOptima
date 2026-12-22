@@ -3,8 +3,8 @@ import L from 'leaflet'
 import {useEffect,useRef,useState} from 'react'
 import {depot,palette,type Point,type Plan,type Stop} from '../lib/roads'
 
-type Props={base:Point,center:number,stops:Stop[],plan:Plan|null,focus:number,adding:boolean,onAdd:(pt:Point)=>void}
-export default function CityMap({base,center,stops,plan,focus,adding,onAdd}:Props){
+type Props={elapsed:number,base:Point,center:number,stops:Stop[],plan:Plan|null,focus:number,adding:boolean,onAdd:(pt:Point)=>void}
+export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onAdd}:Props){
   const el=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null)
   const [failed,setFailed]=useState(false)
   useEffect(()=>{
@@ -48,6 +48,40 @@ export default function CityMap({base,center,stops,plan,focus,adding,onAdd}:Prop
     m.on('resize',fit)
     return ()=>{m.off('resize',fit);layer.remove()}
   },[stops,plan,focus,center,base])
+  const moving=useRef<L.Marker[]>([])
+  useEffect(()=>{
+    if(!plan)return
+    const m=map.current!
+    moving.current=plan.lines.map((line,i)=>L.marker(line[0],{
+      interactive:false,zIndexOffset:1000,keyboard:false,
+      icon:L.divIcon({className:'vanIcon',iconSize:[32,24],html:'<span style="background:'+palette[i]+'">V'+(i+1)+'</span>'})
+    }).addTo(m))
+    return ()=>{moving.current.forEach(marker=>marker.remove());moving.current=[]}
+  },[plan])
+  useEffect(()=>{
+    if(!plan)return
+    moving.current.forEach((marker,i)=>{
+      const leg=plan.timeline[i].find(l=>elapsed<l.end)
+      marker.setOpacity(!leg||elapsed===0?0:focus<0||focus===i?1:0.25)
+      if(!leg)return
+      const line=plan.lines[i]
+      const duration=leg.arrival-leg.depart
+      const fraction=duration>0?Math.min(1,(elapsed-leg.depart)/duration):1
+      let length=0
+      const dist=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*0.682)
+      for(let k=leg.from;k<leg.to;k++)length+=dist(line[k],line[k+1])
+      let left=length*fraction
+      for(let k=leg.from;k<leg.to;k++){
+        const a=line[k],b=line[k+1],d=dist(a,b)
+        if(d&&left<d){
+          marker.setLatLng([a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d])
+          return
+        }
+        left-=d
+      }
+      marker.setLatLng(line[leg.to])
+    })
+  },[elapsed,plan,focus])
   return <div className={'mapbox '+(adding?'placing':'')}><div ref={el} className="tiles"/>
     {failed&&<div className="warning">Some map tiles failed to load. Check connectivity and reload.</div>}</div>
 }

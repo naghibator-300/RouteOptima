@@ -36,3 +36,16 @@ await assert.rejects(run,/unreachable/)
 mode='offline'
 await assert.rejects(run,/503/)
 console.log('Road matrix, geometry, travel time, unreachable pair and service error tests passed')
+
+assert.equal(result.comparison.baseline,6)
+assert.equal(result.comparison.selected,6)
+assert.deepEqual(result.comparison.oneLess,[1,2])
+assert.deepEqual(result.timeline[0].map(l=>[l.id,l.depart,l.arrival,l.end]),[[1,0,5,9],[2,9,13,17],[0,17,23,23]])
+mode='ok'
+const waiting=await route([{...sample[0],start:10},sample[1]],1,65,'Rebalance',new AbortController().signal)
+assert.equal(waiting.timeline[0][0].start,10)
+assert.equal(waiting.minutes[0],28)
+const failed=await route(sample.slice(0,2),1,1,'Rebalance',new AbortController().signal)
+assert.equal(failed.missed.length,2)
+assert.equal(failed.lines.length,0)
+console.log('Rebalance, service, waiting and infeasible trip checks passed')

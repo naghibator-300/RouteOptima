@@ -1,4 +1,5 @@
 ﻿'use client'
+import Study from './Study'
 import Nav from '../Nav'
 import {useEffect,useState} from 'react'
 import solve from '../../lib/solver.cjs'
@@ -9,7 +10,7 @@ const defaults=[3,60,9,24]
 const colors=['#007c71','#5355d8','#db5929','#ad389b','#336699']
 const csv=(rows:number[][])=>rows.map(r=>r.join(',')).join('\n')
 function compare(data:number[][],settings:number[],timed:boolean){
-  return ['Greedy','GA','ACO','Hybrid'].map(name=>{
+  return ['Greedy','Greedy + 2-Opt','GA','ACO','Hybrid','Rebalance'].map(name=>{
     const start=timed?performance.now():0
     const result=solve(data,settings[0],settings[1],name)
     return {...result,name,ms:timed?performance.now()-start:-1}
@@ -19,7 +20,7 @@ export default function Planner(){
   const [plan,setPlan]=useState(()=>({data:demo,settings:defaults,runs:compare(demo,defaults,false)}))
   const [inputs,setInputs]=useState(defaults.map(String))
   const [text,setText]=useState(csv(demo))
-  const [selected,select]=useState('Hybrid')
+  const [selected,select]=useState('Rebalance')
   const [saved,setSaved]=useState<Run[]>([])
   const [status,message]=useState('')
   const [busy,setBusy]=useState(false)
@@ -56,9 +57,11 @@ export default function Planner(){
   return <>
     <Nav lab/>
     <main className="experiment">
-      <div className="row"><div><h1>Research lab</h1><p>Compare four routing methods on a simulated delivery network.</p></div>
-      <div><button onClick={()=>{select('Hybrid');calculate(demo,defaults)}}>Reset demo</button>{' '}
+      <div className="row"><div><h1>Research lab</h1><p>Compare six methods on the same simulated deliveries.</p></div>
+      <div><button onClick={()=>{select('Rebalance');calculate(demo,defaults)}}>Reset demo</button>{' '}
       <button className="primary" disabled={busy||dirty} onClick={save}>Save run</button></div></div>
+      <Study/>
+      <h2>Run your own experiment</h2>
       <article className="row">
         {['Vehicles','Capacity (kg)','L / 100 km','MDL / litre'].map((label,i)=>
           <label key={label}>{label}<input type="number" min={i?0:1} step={i?'any':1} value={inputs[i]} onChange={e=>{setInputs(inputs.map((x,k)=>i===k?e.target.value:x));message('')}}/></label>)}
@@ -109,7 +112,7 @@ export default function Planner(){
           a.download='routeoptima.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
         }}>Export history as JSON</button>
       </details>
-      <p>Simulation · Straight-line travel at 30 km/h · 4 minutes per stop · Return included · Seed 17 · Hybrid combines ACO and 2-Opt. Use synthetic data only.</p>
+      <p>Simulation · Straight-line travel at 30 km/h · 4 minutes per stop · Return included · Seed 17 · Hybrid combines ACO and 2-Opt. Rebalance then tries to fit missed stops and moves deliveries between vans. Use synthetic data only.</p>
     </main>
   </>
 }

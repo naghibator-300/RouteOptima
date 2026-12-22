@@ -1,5 +1,6 @@
 'use client'
 import AddressSearch from './AddressSearch'
+import Impact,{archive,type Snapshot} from './Impact'
 import Nav from './Nav'
 import dynamic from 'next/dynamic'
 import {useEffect,useRef,useState} from 'react'
@@ -7,7 +8,7 @@ import {Route,Truck,Search,MapPin,Plus,RotateCcw,Download,Navigation,Clock3,Fuel
 import {depot,sample,palette,route,type Plan,type Stop,type Point} from '../lib/roads'
 const CityMap=dynamic(()=>import('./CityMap'),{ssr:false,loading:()=> <div className="mapbox">Opening map…</div>})
 const sum=(a:number[])=>a.reduce((s,n)=>s+n,0)
-const config={fleet:3,capacity:65,rate:9,price:24,method:'Hybrid'}
+const config={fleet:3,capacity:65,rate:9,price:24,method:'Rebalance'}
 function Numeric({value,update}:{value:number,update:(v:number)=>void}){
  const [draft,setDraft]=useState<string|null>(null)
  return <input type="text" inputMode="decimal" autoComplete="off" value={draft??(Number.isFinite(value)?String(value):'')}
@@ -58,10 +59,29 @@ export default function Dashboard(){
    reset();setBaseName(name);setBase(pt);collapse(false)
    try{localStorage.setItem(depotKey,JSON.stringify({pt,name}))}catch{report('Depot updated for this session only.')}
  }
+ const [elapsed,seek]=useState(0),[playing,play]=useState(false)
+ const [saved,history]=useState<Snapshot[]>([]),[dbStatus,notify]=useState('')
+ const [cached,markCached]=useState('')
+ useEffect(()=>{archive().then(history).catch(()=>notify('Browser database unavailable.'))},[])
+ useEffect(()=>{
+   if(!playing||!plan)return
+   const end=Math.max(0,...plan.minutes)
+   const id=setInterval(()=>seek(t=>Math.min(end,t+0.25)),50)
+   return ()=>clearInterval(id)
+ },[playing,plan])
+ useEffect(()=>{if(plan&&playing&&elapsed>=Math.max(...plan.minutes))play(false)},[elapsed,playing,plan])
+ async function persist(action:Snapshot|number){
+   try{history(await archive(action));notify(typeof action==='number'?'Removed from history.':'Plan saved in Settings.')}
+   catch{notify('Could not write to the browser database. Try Export plan.')}
+ }
+ function restore(item:Snapshot){
+   relocate(item.base,item.baseName);change(item.stops);setOpts(item.opts);setPlan(item.plan);view('Routes')
+   markCached('Saved plan · '+new Date(item.id).toLocaleDateString())
+ }
  const job=useRef<AbortController|null>(null)
  useEffect(()=>()=>job.current?.abort(),[])
  function reset(){
-   job.current?.abort();setPlan(null);setFocus(-1);report('');loading(false);add(false);move(false)
+   job.current?.abort();play(false);seek(0);markCached('');notify('');setPlan(null);setFocus(-1);report('');loading(false);add(false);move(false)
  }
  function change(next:Stop[]){reset();remember(null);setStops(next);view('Stops');collapse(false);search('')}
  function chooseAddress(pt:Point,name:string,isDepot:boolean){
@@ -78,14 +98,24 @@ export default function Dashboard(){
    change([...stops,{pt,name:'Delivery '+(stops.length+1),kg:10,start:0,end:240}])
  }
  const incomplete=![opts.capacity,opts.rate,opts.price,...stops.flatMap(s=>[s.kg,s.start,s.end])].every(Number.isFinite)
- async function run(){
+ async function run(fleet=opts.fleet){
    reset()
    if(incomplete||!stops.length||stops.some(s=>s.kg<=0||s.start<0||s.end<s.start)||opts.capacity<=0||opts.rate<=0||opts.price<=0)return report('Check loads, delivery windows and vehicle settings.')
    const ctrl=new AbortController();job.current=ctrl;loading(true)
    try{
-     const result=await route(stops,opts.fleet,opts.capacity,opts.method,ctrl.signal,base)
+     let result:Plan|undefined
+     if(fleet===3&&opts.capacity===65&&opts.method==='Rebalance'&&JSON.stringify(stops)===JSON.stringify(sample)&&String(base)===String(depot)){
+       try{
+         const res=await fetch('/api/demo',{signal:ctrl.signal})
+         if(res.ok){
+           const snapshot=await res.json()
+           if(!ctrl.signal.aborted){result=snapshot.plan;markCached('Sample snapshot · '+new Date(snapshot.generated).toLocaleDateString())}
+         }
+       }catch{}
+     }
+     if(!result)result=await route(stops,fleet,opts.capacity,opts.method,ctrl.signal,base)
      if(ctrl.signal.aborted)return
-     setPlan(result);view('Routes');collapse(false)
+     setOpts({...opts,fleet});setPlan(result);view('Routes');collapse(false);scroller.current?.scrollTo({top:0})
    }catch(e){
      if(!ctrl.signal.aborted)report(e instanceof TypeError?'Cannot reach OSRM. Check the network or routing endpoint. No road data available.':e instanceof Error?e.message:'Routing failed. Retry.')
    }finally{if(!ctrl.signal.aborted)loading(false)}
@@ -106,7 +136,7 @@ export default function Dashboard(){
  <Nav/>
  <div className="workspace">
  <div className="mapstage">
- <CityMap base={base} stops={stops} plan={plan} focus={focus} adding={adding||moving} onAdd={pin} center={center}/>
+ <CityMap elapsed={elapsed} base={base} stops={stops} plan={plan} focus={focus} adding={adding||moving} onAdd={pin} center={center}/>
  <div className="maptools">
  <button className="locate" aria-label="Fit all stops" title="Fit all stops" onClick={()=>{setFocus(-1);recenter(center+1)}}><LocateFixed/></button>
  <button className={adding||moving?'addpin active':'addpin'} disabled={busy||(!moving&&stops.length>=40)} onClick={()=>{const start=!adding&&!moving;move(false);add(start);collapse(start);report('')}}><Plus/>{adding||moving?'Cancel pin':'Add stop'}</button>
@@ -119,7 +149,7 @@ export default function Dashboard(){
  <button onClick={()=>{change(sample);setOpts(config);relocate(depot)}} aria-label="Reset demo" title="Reset demo"><RotateCcw/></button>
  <button disabled={incomplete} onClick={download} aria-label="Export plan" title="Export plan"><Download/></button></div>
  {plan&&<div className="totals">{stats.map(({label,icon:Icon,value,unit,sub})=><div key={label} title={sub}><span><Icon size={14}/>{label}</span><strong>{value} {unit}</strong></div>)}</div>}
- <div className="tabs">{['Stops','Routes','Settings'].map((s,i)=><button key={s} className={panel===s?'tabon':''} onClick={()=>{view(s);collapse(false)}}>{i===0?<MapPin/>:i===1?<Truck/>:<SlidersHorizontal/>}{s}</button>)}</div>
+ <div className="tabs">{['Stops','Routes','Settings'].map((s,i)=><button key={s} className={panel===s?'tabon':''} onClick={()=>{view(s);play(false);collapse(false)}}>{i===0?<MapPin/>:i===1?<Truck/>:<SlidersHorizontal/>}{s}</button>)}</div>
  <div className="scroll" key={panel} ref={scroller}>
  {panel!=='Routes'&&<AddressSearch full={stops.length>=40} onPick={chooseAddress}/>}
  {panel==='Stops'&&removed&&<div className="undo" role="status">{removed.items.length===1?'Stop removed':'Cleared '+removed.items.length+' stops'}<button onClick={()=>{const next=stops.slice();next.splice(removed.index,0,...removed.items);change(next)}}>Undo</button></div>}
@@ -138,7 +168,9 @@ export default function Dashboard(){
  </>}
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
- {plan.missed.length>0&&<p className="alert">Unassigned stops: {plan.missed.join(', ')}</p>}
+ {cached&&<small>{cached}</small>}
+ <Impact plan={plan} opts={opts} stops={stops} time={elapsed} playing={playing} play={play} seek={seek} replan={run} save={name=>persist({id:Date.now(),name,base,baseName,stops,plan,opts})}/>
+ <p role="status">{dbStatus}</p>
  {plan.routes.map((trip,i)=><button key={i} className={'trip '+(focus===i?'active':'')} style={{borderLeftColor:palette[i]}} onClick={()=>setFocus(i===focus?-1:i)}>
  <strong>Van 0{i+1} · {plan.km[i].toFixed(1)} km</strong>
  <p>{Math.round(plan.minutes[i])} min · {sum(trip.map(id=>stops[id-1].kg))} kg</p>
@@ -147,14 +179,19 @@ export default function Dashboard(){
  {panel==='Settings'&&<div className="settings">
  <div className="depotbox"><div><h2>Central depot</h2>{baseName&&<div>{baseName}</div>}<small>{base.map(v=>v.toFixed(5)).join(', ')}</small></div>
  <button disabled={busy} onClick={()=>{report('');add(false);move(!moving);collapse(!moving)}}><MapPin size={16}/>{moving?'Cancel':'Move depot'}</button></div>
+ <details className="history"><summary>Saved plans ({saved.length})</summary>
+ <p>Local IndexedDB · Restoring replaces the open plan. Save current work first.</p>
+ {saved.map(item=><div key={item.id}><button onClick={()=>restore(item)}>{item.name} · {item.stops.length} stops · {new Date(item.id).toLocaleString()}</button>
+ <button aria-label={'Delete '+item.name} onClick={()=>{if(confirm('Delete this saved plan?'))persist(item.id)}}><Trash2 size={16}/></button></div>)}
+ <p role="status">{dbStatus}</p></details>
  <h2>Fleet & costs</h2>
  <label>Vehicles<select value={opts.fleet} onChange={e=>{reset();setOpts({...opts,fleet:+e.target.value})}}>{palette.map((_,i)=><option key={i}>{i+1}</option>)}</select></label>
  {(['capacity','rate','price'] as const).map((k,i)=><label key={k}>{['Capacity per van (kg)','Consumption (L / 100 km)','Fuel price (MDL / L)'][i]}<Numeric value={opts[k]} update={v=>{reset();setOpts({...opts,[k]:v})}}/></label>)}
- <label>Algorithm<select value={opts.method} onChange={e=>{reset();setOpts({...opts,method:e.target.value})}}>{['Hybrid','ACO','GA','Greedy'].map(m=><option key={m}>{m}</option>)}</select></label>
- <p>Hybrid combines ant colony optimization and 2-Opt. Each delivery takes four minutes. Driving times exclude live traffic.</p></div>}
+ <label>Algorithm<select value={opts.method} onChange={e=>{reset();setOpts({...opts,method:e.target.value})}}>{['Rebalance','Hybrid','ACO','GA','Greedy + 2-Opt','Greedy'].map(m=><option key={m}>{m}</option>)}</select></label>
+ <p>Rebalance moves stops between vans after Hybrid runs ant colony optimization and 2-Opt. Each delivery takes four minutes. Driving times exclude live traffic.</p></div>}
  </div>
 
- <div className="footer"><button className="go" disabled={!stops.length} onClick={busy?reset:run}>{busy?<LoaderCircle/>:<Navigation fill="currentColor"/>}{busy?'Cancel routing':'Optimize routes'}</button>
- <small>Demo · Public pins only · Routing by OSRM</small></div>
+ <div className="footer"><button className="go" disabled={!stops.length} onClick={busy?reset:()=>run()}>{busy?<LoaderCircle/>:<Navigation fill="currentColor"/>}{busy?'Cancel routing':'Optimize routes'}</button>
+ <small>Public pins only · OSRM · Estimates without traffic</small></div>
  </div></div></div>
 }

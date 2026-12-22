@@ -1,25 +1,27 @@
-﻿# RouteOptima 0.2 | Chișinău dispatch
+# RouteOptima | Chișinău delivery planning
 
-Use Node 22.18+ or Node 24 with npm. Run npm install, npm run dev, and open http://localhost:3000. Run npm test, npm run typecheck and npm run build before deploying. Commit package-lock.json after installation.
+[Planner](https://route-optima-lac.vercel.app/) · [Research lab](https://route-optima-lac.vercel.app/lab) · [Evidence](RESEARCH.md) · [AI disclosure](AI.md)
 
-## Road planner at /
-Click Optimize routes to request driving costs for nine sample pins. Select a van in Routes to focus its path. Choose Add stop and click the map. Open a numbered stop to change its load and time window. Settings controls vehicles, algorithm and fuel costs. Export downloads JSON. Road sessions are transient. Database history and CSV import remain in /lab for synthetic experiments.
+For dispatchers testing how to deliver a set of parcels within time and weight limits. SDGs 11, 12 and 13. Prototype for school project 15. All financial and tailpipe figures are model estimates.
 
-The demo uses Leaflet and OpenStreetMap tiles. OSRM Table supplies asymmetric driving distances and durations. Route supplies step geometry and totals, visiting the depot between trips. Service windows are checked again after routing. Time is measured in minutes after 08:00, including 4 minutes per delivery and waiting. There is no live traffic. Coordinates may snap to nearby roads. Pins are illustrative, not verified delivery entrances. Colors distinguish routes. No fabricated straight road segments are drawn on service failure.
+## Try it
+1. Start with the nine sample pins. Reset restores them and replaces current work. Export or save before resetting.
+2. Choose Optimize routes. Inspect the greedy comparison, play the simulation, drag the time slider, and open delivery times. Use the Routes tab to focus a van.
+3. Save this plan before testing one fewer van. Nine sample packages total 165 kg, so two vans of 65 kg cannot carry the whole load. Compare missing deliveries. Restore the earlier plan in Settings.
+4. For another scenario, search for a public address such as Ștefan cel Mare 83 and verify locality and building number. Choose a stop or depot. Pin placement is also available. Change weight and service-start windows in minutes after 08:00. The configured fleet shares capacity and consumption.
+5. In Research lab, change the benchmark comparison, download the raw trials and test a new layout. Lab CSV has five columns without headers: x km east, y km north, kg, earliest and latest minutes. See [example](public/demo.csv). The road planner uses geographic coordinates, separately from these synthetic cases.
 
-Use public demo points only. Tile requests reveal the viewed area. Optimizing sends coordinates to the configured OSRM server. For sustained use deploy your own Moldova OSRM instance, enable HTTPS and CORS and set NEXT_PUBLIC_OSRM_URL to its origin without a trailing path. Rebuild after changes. Public services may limit usage. Keep automated tests mocked. See https://project-osrm.org/docs/v5.24.0/api/ and https://operations.osmfoundation.org/policies/tiles/.
+## Architecture
+- Next.js App Router and TypeScript. Leaflet displays streets and playback. Photon searches through /api/address. OSRM Table supplies directed costs for all methods. OSRM Route supplies timed directions for the selected plan. /api/demo requests only the fixed example. Live requests require network access and may be rate-limited. The lab needs no road API after loading.
+- lib/solver.cjs is shared between the site and Node evaluation scripts. lib/roads.ts checks service times again after directions return. Replay interpolates distance along each leg at constant speed and pauses during waiting and service. No live tracking.
+- Local storage keeps current stops and depot. IndexedDB RouteOptimaDispatch/plans stores named snapshots keyed by time including options, orders, directions and timings. Settings restores or deletes them. The lab uses a separate runs database. Data belong to the browser profile. Clearing site storage removes them. JSON export is a portable record. Avoid private addresses.
+- Use Node 22.18+ or 24. Run npm install, npm run dev, then open http://localhost:3000. Verify with npm run typecheck, npm test, npm run study and npm run build. The research scripts require no installed dependencies. Use the repository root and Next.js preset on Vercel. For sustained use configure NEXT_PUBLIC_OSRM_URL with a dedicated HTTPS server supporting CORS, driving, table distances and durations. Ensure tile and geocoding capacity before public rollout.
 
-## GitHub and Vercel
-The Windows setup package includes a Git bundle and a script that creates a fresh Desktop checkout without replacing existing files. Origin is https://github.com/naghibator-300/RouteOptima.git. Authenticate with Git Credential Manager when prompted. For an empty repository use git push -u origin main. If the remote contains commits inspect git fetch origin and git log --all --graph --oneline first. Do not force push. For unrelated histories publish a separate branch and reconcile with the owner before merging. Select the repository in Vercel, use Next.js and supply any environment variables before building.
+## Optional cloud storage for lab runs
 
-## Research lab at /lab
-## Storage
 IndexedDB works without credentials. Optional hosted PostgreSQL setup:
 1. In a new Supabase project run schema.sql once. Enable anonymous sign-ins in Auth.
 2. Copy .env.example to .env.local and supply the project URL and publishable key. Add the same two variables in Vercel before deployment. Never put a service role key in client variables.
 3. Restart or redeploy. Save a run and check the history after reload. Verify a different browser profile cannot see it. Each anonymous identity is tied to its session. Clearing browser data can lose access. Local records do not automatically migrate.
 4. Use synthetic data in demos. Before public signups add abuse controls, retention policies and persistent accounts.
-
-## Evidence
-node scripts/check.cjs > repeat.csv regenerates the pilot on Node without dependencies. Compare served counts and distances against pilot.csv. Timings depend on hardware. Research notes are in RESEARCH.md. The solver runs synchronously so large inputs may pause the UI. The static demo predating this conversion is excluded.
 

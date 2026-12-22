@@ -8,7 +8,8 @@ export const sample:Stop[]=[
  ['Botanica',46.9942,28.8554],['Dacia',46.9796,28.8682],['Valea Trandafirilor',47.0024,28.8547]
 ].map(([name,x,y],i)=>({name:String(name),pt:[Number(x),Number(y)],kg:[17,21,18,19,20,16,22,14,18][i],start:0,end:240}))
 export const palette=['#215ded','#008269','#ca5905','#8538c1','#be286b','#157792']
-export type Plan={lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
+export type Leg={id:number,depart:number,arrival:number,start:number,end:number,from:number,to:number}
+export type Plan={timeline:Leg[][],comparison:{baseline:number,selected:number,missed:number[],oneLess:number[]},lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
 const host=(process.env.NEXT_PUBLIC_OSRM_URL||'https://router.project-osrm.org').replace(/\/$/,'')
 let last=0
 async function request(service:string,pts:Point[],options:string,signal:AbortSignal){
@@ -35,8 +36,13 @@ export async function route(stops:Stop[],fleet:number,cap:number,method:string,s
     if(s.distance>350)throw Error('Pin '+i+' is over 350 m from a road. Reposition it.')
     return [s.location[1],s.location[0]]
   })
-  const {routes,missed}=solve(stops.map(s=>[...s.pt,s.kg,s.start,s.end]),fleet,cap,method,17,18,roads)
-  const result:Plan={routes,missed,snapped,lines:[],km:[],minutes:[]}
+  const rows=stops.map(s=>[...s.pt,s.kg,s.start,s.end])
+  const selected=solve(rows,fleet,cap,method,17,18,roads)
+  const {routes,missed}=selected
+  const greedy=solve(rows,fleet,cap,'Greedy',17,18,roads)
+  const oneLess=fleet>1?solve(rows,fleet-1,cap,method,17,18,roads).missed:stops.map((_,i)=>i+1)
+  const comparison={baseline:greedy.km,selected:selected.km,missed:greedy.missed,oneLess}
+  const result:Plan={timeline:[],comparison,routes,missed,snapped,lines:[],km:[],minutes:[]}
   if(!routes.length)return result
   // Include depot between trips. Each OSRM leg corresponds to one adjacent pair.
   const path=[0,...routes.flatMap(r=>[...r,0])]
@@ -46,10 +52,12 @@ export async function route(stops:Stop[],fleet:number,cap:number,method:string,s
   let cursor=0
   for(const trip of routes){
     let time=0,km=0
-    const line:Point[]=[]
+    const line:Point[]=[],timeline:Leg[]=[]
     for(const id of [...trip,0]){
       const leg=legs[cursor++]
+      const depart=time,from=line.length
       time+=leg.duration/60;km+=leg.distance/1000
+      const arrival=time
       if(id){
         const stop=stops[id-1]
         time=Math.max(time,stop.start)
@@ -57,7 +65,9 @@ export async function route(stops:Stop[],fleet:number,cap:number,method:string,s
         time+=4
       }
       for(const step of leg.steps)for(const [lon,lat] of step.geometry.coordinates)line.push([lat,lon])
+      timeline.push({id,depart,arrival,start:id?time-4:time,end:time,from,to:line.length-1})
     }
+    result.timeline.push(timeline)
     if(line.length<2||!Number.isFinite(time+km))throw Error('Incomplete road geometry.')
     result.lines.push(line);result.km.push(km);result.minutes.push(time)
   }
