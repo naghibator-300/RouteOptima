@@ -5,6 +5,8 @@
 For dispatchers testing how to deliver a set of parcels within time and weight limits. SDGs 11, 12 and 13. Prototype for school project 15. All financial and tailpipe figures are model estimates.
 
 ## Try it
+Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [one-page visual annex](docs/RouteOptima-Annex.pdf). The abstract is a draft with space for student and school details.
+
 1. Start with the nine sample pins. Reset restores them and replaces current work. Export or save before resetting.
 2. Choose Optimize routes. Inspect the greedy comparison, play the simulation, drag the time slider, and open delivery times. Use the Routes tab to focus a van.
 3. Save this plan before testing one fewer van. Nine sample packages total 165 kg, so two vans of 65 kg cannot carry the whole load. Compare missing deliveries. Restore the earlier plan in Settings.

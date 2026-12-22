@@ -1,11 +1,16 @@
 'use client'
 import {useState} from 'react'
+import {Download} from 'lucide-react'
 import data from '../../public/study.json'
 export default function Study(){
  const [index,setIndex]=useState(1)
  const pair=data.pairs[index]
  return <article className="study" id="study">
  <div className="row"><h2>Benchmark results</h2><small>120 synthetic scenarios · {data.runs} runs · 10 vans</small></div>
+ <div className="papers">
+   <a href="/docs/RouteOptima-Abstract.pdf" download><Download size={17} aria-hidden="true"/>Research paper · Abstract <small>PDF · 2 pages</small></a>
+   <a href="/docs/RouteOptima-Annex.pdf" download><Download size={17} aria-hidden="true"/>Visual annex <small>PDF · 1 page</small></a>
+ </div>
  <div className="studygrid"><div>
  <label>Comparison<select value={index} onChange={e=>setIndex(Number(e.target.value))}>
  {data.pairs.map((p,i)=><option value={i} key={i}>{p.method+' vs '+p.baseline}</option>)}

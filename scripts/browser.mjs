@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {spawn} from 'node:child_process'
 import {chromium} from 'playwright'
 const origin='http://127.0.0.1:3105'
@@ -51,6 +52,15 @@ try{
    assert.deepEqual(errors,[])
    await page.goto(origin+'/lab',{waitUntil:'networkidle'})
    await page.getByText('17.51% shorter').waitFor()
+   for(const file of ['RouteOptima-Abstract.pdf','RouteOptima-Annex.pdf']){
+     const [download]=await Promise.all([
+       page.waitForEvent('download'),
+       page.locator('a[href="/docs/'+file+'"]').click()
+     ])
+     assert.equal(download.suggestedFilename(),file)
+     assert.deepEqual(await readFile(await download.path()),await readFile('docs/'+file))
+     console.log('Verified download',file,width)
+   }
    await page.locator('.study select').selectOption('0')
    await page.getByText('5.42% shorter').waitFor()
    await button('Save run').click()

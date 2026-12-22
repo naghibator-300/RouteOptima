@@ -202,6 +202,14 @@ button:disabled{opacity:.5;cursor:default}
 .schedule{border-left:4px solid;padding-left:10px}
 .vanIcon span{display:grid;place-items:center;color:white;font:800 12px system-ui;border:2px solid white;border-radius:8px;height:24px;box-shadow:0 2px 5px #122c45aa}
 .study{margin:19px 0 25px}
+.papers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 20px}
+.papers a{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--aqua);color:var(--ink);font-size:14px;font-weight:700;border-radius:16px;text-decoration:none}
+.papers a+a{background:var(--mist)}
+.papers a:hover{text-decoration:underline}
+.papers a small{font-size:12px;color:inherit;font-weight:500}
+.papers svg{width:17px;height:17px;cursor:pointer;background:transparent;border-radius:0}
+@media(max-width:560px){.papers a{width:100%}}
+@media print{.papers{display:none}}
 .studygrid{display:grid;grid-template-columns:1fr 1.1fr;gap:5%;margin:14px 0}
 .studygrid>div{min-width:0}
 .study select{width:100%;color:var(--ink);font-weight:600}
