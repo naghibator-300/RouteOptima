@@ -3,32 +3,56 @@ import Nav from './Nav'
 import dynamic from 'next/dynamic'
 import {useEffect,useRef,useState} from 'react'
 import {Route,Truck,Search,MapPin,Plus,RotateCcw,Download,Navigation,Clock3,Fuel,PackageCheck,Trash2,SlidersHorizontal,LocateFixed,ChevronUp,LoaderCircle,ChevronRight} from 'lucide-react'
-import {sample,palette,route,type Plan,type Stop,type Point} from '../lib/roads'
+import {depot,sample,palette,route,type Plan,type Stop,type Point} from '../lib/roads'
 const CityMap=dynamic(()=>import('./CityMap'),{ssr:false,loading:()=> <div className="mapbox">Opening map…</div>})
 const sum=(a:number[])=>a.reduce((s,n)=>s+n,0)
 const config={fleet:3,capacity:65,rate:9,price:24,method:'Hybrid'}
+function Numeric({value,update}:{value:number,update:(v:number)=>void}){
+ const [draft,setDraft]=useState<string|null>(null)
+ return <input type="text" inputMode="decimal" autoComplete="off" value={draft??(Number.isFinite(value)?String(value):'')}
+   onBlur={()=>setDraft(null)} onChange={e=>{
+     const raw=e.target.value
+     if(!/^\d*(?:[.,]\d*)?$/.test(raw))return
+     setDraft(raw)
+     update(/\d/.test(raw)?Number(raw.replace(',','.')):NaN)
+   }}/>
+}
+const depotKey='routeoptima.depot'
+function inCity(pt:Point){
+ return Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)&&pt[0]>=46.9&&pt[0]<=47.15&&pt[1]>=28.65&&pt[1]<=29.04
+}
 export default function Dashboard(){
  const [stops,setStops]=useState(sample),[opts,setOpts]=useState(config)
  const [plan,setPlan]=useState<Plan|null>(null),[focus,setFocus]=useState(-1)
  const [adding,add]=useState(false),[panel,view]=useState('Stops')
  const [busy,loading]=useState(false),[error,report]=useState('')
  const [compact,collapse]=useState(false),[query,search]=useState(''),[center,recenter]=useState(0)
+ const [base,setBase]=useState<Point>(depot),[moving,move]=useState(false)
+ useEffect(()=>{
+   try{const saved=JSON.parse(localStorage.getItem(depotKey)||'null');if(inCity(saved))setBase(saved)}catch{}
+ },[])
+ function relocate(pt:Point){
+   reset();setBase(pt);collapse(false)
+   try{localStorage.setItem(depotKey,JSON.stringify(pt))}catch{report('Depot updated for this session only.')}
+ }
  const job=useRef<AbortController|null>(null)
  useEffect(()=>()=>job.current?.abort(),[])
  function reset(){
-   job.current?.abort();setPlan(null);setFocus(-1);report('');loading(false);add(false)
+   job.current?.abort();setPlan(null);setFocus(-1);report('');loading(false);add(false);move(false)
  }
  function change(next:Stop[]){reset();setStops(next);view('Stops');collapse(false);search('')}
  function pin(pt:Point){
-   if(pt[0]<46.9||pt[0]>47.15||pt[1]<28.65||pt[1]>29.04)return report('Select a location in the Chișinău area.')
+   if(!inCity(pt))return report('Select a location in the Chișinău area.')
+   if(moving)return relocate(pt)
    change([...stops,{pt,name:'Delivery '+(stops.length+1),kg:10,start:0,end:240}])
  }
+ const incomplete=![opts.capacity,opts.rate,opts.price,...stops.flatMap(s=>[s.kg,s.start,s.end])].every(Number.isFinite)
  async function run(){
    reset()
-   if(!stops.length||stops.some(s=>s.kg<=0||s.start<0||s.end<s.start)||opts.capacity<=0||opts.rate<=0||opts.price<=0)return report('Check loads, delivery windows and vehicle settings.')
+   if(incomplete||!stops.length||stops.some(s=>s.kg<=0||s.start<0||s.end<s.start)||opts.capacity<=0||opts.rate<=0||opts.price<=0)return report('Check loads, delivery windows and vehicle settings.')
    const ctrl=new AbortController();job.current=ctrl;loading(true)
    try{
-     const result=await route(stops,opts.fleet,opts.capacity,opts.method,ctrl.signal)
+     const result=await route(stops,opts.fleet,opts.capacity,opts.method,ctrl.signal,base)
      if(ctrl.signal.aborted)return
      setPlan(result);view('Routes');collapse(false)
    }catch(e){
@@ -37,7 +61,7 @@ export default function Dashboard(){
  }
  function download(){
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([JSON.stringify({stops,opts,plan},null,2)],{type:'application/json'}))
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({depot:base,stops,opts,plan},null,2)],{type:'application/json'}))
    a.download='chisinau-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
  const km=plan?sum(plan.km):0,litres=km*opts.rate/100
@@ -51,28 +75,28 @@ export default function Dashboard(){
  <Nav/>
  <div className="workspace">
  <div className="mapstage">
- <CityMap stops={stops} plan={plan} focus={focus} adding={adding} onAdd={pin} center={center}/>
+ <CityMap base={base} stops={stops} plan={plan} focus={focus} adding={adding||moving} onAdd={pin} center={center}/>
  <div className="maptools">
  <button className="locate" aria-label="Fit all stops" title="Fit all stops" onClick={()=>{setFocus(-1);recenter(center+1)}}><LocateFixed/></button>
- <button className={adding?'addpin active':'addpin'} disabled={busy||stops.length>=40} onClick={()=>{add(!adding);collapse(!adding);report('')}}><Plus/>{adding?'Cancel pin':'Add stop'}</button>
+ <button className={adding||moving?'addpin active':'addpin'} disabled={busy||(!moving&&stops.length>=40)} onClick={()=>{const start=!adding&&!moving;move(false);add(start);collapse(start);report('')}}><Plus/>{adding||moving?'Cancel pin':'Add stop'}</button>
  </div>
- <div className="mapnotice" role="status">{error?<em>{error}</em>:adding?'Tap the map to place your stop':busy?'Finding driving routes…':plan?plan.missed.length?plan.missed.length+' unassigned stops':'All stops assigned':'Chișinău · 08:00 departure'}</div>
+ <div className="mapnotice" role="status">{error?<em>{error}</em>:moving?'Tap the map to move the depot':adding?'Tap the map to place your stop':busy?'Finding driving routes…':plan?plan.missed.length?plan.missed.length+' unassigned stops':'All stops assigned':'Chișinău · 08:00 departure'}</div>
  </div>
  <div className="sheet">
  <button className="handle" aria-expanded={!compact} onClick={()=>collapse(!compact)} aria-label={compact?'Expand planner':'Collapse planner'}><ChevronUp size={20}/></button>
  <div className="heading"><h1>Route planner</h1>
- <button onClick={()=>{change(sample);setOpts(config)}} aria-label="Reset demo" title="Reset demo"><RotateCcw/></button>
- <button onClick={download} aria-label="Export plan" title="Export plan"><Download/></button></div>
+ <button onClick={()=>{change(sample);setOpts(config);relocate(depot)}} aria-label="Reset demo" title="Reset demo"><RotateCcw/></button>
+ <button disabled={incomplete} onClick={download} aria-label="Export plan" title="Export plan"><Download/></button></div>
  {plan&&<div className="totals">{stats.map(({label,icon:Icon,value,unit,sub})=><div key={label} title={sub}><span><Icon size={14}/>{label}</span><strong>{value} {unit}</strong></div>)}</div>}
  <div className="tabs">{['Stops','Routes','Settings'].map((s,i)=><button key={s} className={panel===s?'tabon':''} onClick={()=>{view(s);collapse(false)}}>{i===0?<MapPin/>:i===1?<Truck/>:<SlidersHorizontal/>}{s}</button>)}</div>
  <div className="scroll">
  {panel==='Stops'&&<>
- <div className="summary"><strong>{stops.length} deliveries</strong><small>{opts.fleet} vans · {opts.capacity} kg each</small></div>
+ <div className="summary"><strong>{stops.length} deliveries</strong><small>{opts.fleet} vans · {Number.isFinite(opts.capacity)?opts.capacity:"—"} kg each</small></div>
  <label className="searchbox"><Search size={18}/><input type="search" placeholder="Find a stop" aria-label="Filter stops by name" value={query} onChange={e=>search(e.target.value)}/></label>
  {!stops.some(s=>s.name.toLowerCase().includes(query.trim().toLowerCase()))&&<p>{stops.length?'No matching stops.':'Choose Add stop to drop a pin.'}</p>}
- {stops.map((s,i)=>s.name.toLowerCase().includes(query.trim().toLowerCase())&&<details key={s.name+i}><summary><span className="num">{i+1}</span>{s.name}<small>{s.kg} kg</small><ChevronRight/></summary>
+ {stops.map((s,i)=>s.name.toLowerCase().includes(query.trim().toLowerCase())&&<details key={s.name+i}><summary><span className="num">{i+1}</span>{s.name}<small>{Number.isFinite(s.kg)?s.kg:"—"} kg</small><ChevronRight/></summary>
  <p>{s.pt.map(n=>n.toFixed(5)).join(', ')} · minutes after 08:00</p>
- <div className="edits">{(['kg','start','end'] as const).map(k=><label key={k}>{k}<input type="number" min={0} value={s[k]} onChange={e=>change(stops.map((o,j)=>i===j?{...o,[k]:+e.target.value}:o))}/></label>)}</div>
+ <div className="edits">{(['kg','start','end'] as const).map(k=><label key={k}>{k}<Numeric value={s[k]} update={v=>{reset();setStops(stops.map((o,j)=>i===j?{...o,[k]:v}:o))}}/></label>)}</div>
  <button className="remove" onClick={()=>change(stops.filter((_,j)=>j!==i))}><Trash2/> Remove stop</button></details>)}
  </>}
  {panel==='Routes'&&(plan?<>
@@ -84,9 +108,11 @@ export default function Dashboard(){
  D → {trip.join(' → ')} → D</button>)}
  </>:<p>Optimize routes to see van assignments and driving times.</p>)}
  {panel==='Settings'&&<div className="settings">
+ <div className="depotbox"><div><h2>Central depot</h2><small>{base.map(v=>v.toFixed(5)).join(', ')}</small></div>
+ <button disabled={busy} onClick={()=>{report('');add(false);move(!moving);collapse(!moving)}}><MapPin size={16}/>{moving?'Cancel':'Move depot'}</button></div>
  <h2>Fleet & costs</h2>
  <label>Vehicles<select value={opts.fleet} onChange={e=>{reset();setOpts({...opts,fleet:+e.target.value})}}>{palette.map((_,i)=><option key={i}>{i+1}</option>)}</select></label>
- {(['capacity','rate','price'] as const).map((k,i)=><label key={k}>{['Capacity per van (kg)','Consumption (L / 100 km)','Fuel price (MDL / L)'][i]}<input type="number" min="0" value={opts[k]} onChange={e=>{reset();setOpts({...opts,[k]:+e.target.value})}}/></label>)}
+ {(['capacity','rate','price'] as const).map((k,i)=><label key={k}>{['Capacity per van (kg)','Consumption (L / 100 km)','Fuel price (MDL / L)'][i]}<Numeric value={opts[k]} update={v=>{reset();setOpts({...opts,[k]:v})}}/></label>)}
  <label>Algorithm<select value={opts.method} onChange={e=>{reset();setOpts({...opts,method:e.target.value})}}>{['Hybrid','ACO','GA','Greedy'].map(m=><option key={m}>{m}</option>)}</select></label>
  <p>Hybrid combines ant colony optimization and 2-Opt. Each delivery takes four minutes. Driving times exclude live traffic.</p></div>}
  </div>

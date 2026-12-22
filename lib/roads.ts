@@ -27,8 +27,8 @@ function matrix(rows:number[][],size:number,unit:number){
     throw Error('Some locations are unreachable by car. Check the pins.')
   return rows.map(r=>r.map(v=>v/unit))
 }
-export async function route(stops:Stop[],fleet:number,cap:number,method:string,signal:AbortSignal):Promise<Plan>{
-  const points=[depot,...stops.map(s=>s.pt)]
+export async function route(stops:Stop[],fleet:number,cap:number,method:string,signal:AbortSignal,base:Point=depot):Promise<Plan>{
+  const points=[base,...stops.map(s=>s.pt)]
   const table=await request('table',points,'annotations=distance,duration',signal)
   const roads={km:matrix(table.distances,points.length,1000),minutes:matrix(table.durations,points.length,60)}
   const snapped:Point[]=table.sources.map((s:{location:Point,distance:number},i:number)=>{

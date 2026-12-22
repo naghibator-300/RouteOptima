@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import {route,sample,depot} from '../lib/roads.ts'
+let origin=depot
 let mode='ok',calls=0
 globalThis.fetch=async url=>{
   calls++
   let u=new URL(url)
   const coords=u.pathname.split('/').at(-1).split(';').map(p=>p.split(',').map(Number))
-  assert.deepEqual(coords[0],[depot[1],depot[0]])
+  assert.deepEqual(coords[0],[origin[1],origin[0]])
   assert.equal(u.pathname.includes('/driving/'),true)
   if(mode==='offline')return {ok:false,status:503}
   if(u.pathname.startsWith('/table/')){
@@ -24,6 +25,12 @@ assert.deepEqual(result.minutes,[23])
 assert.deepEqual(result.km,[6])
 assert.deepEqual(result.lines[0][1],[47.02,28.84])
 assert.equal(calls,2)
+origin=[47.03,28.81]
+const moved=await route(sample.slice(0,2),1,65,'Hybrid',new AbortController().signal,origin)
+assert.deepEqual(moved.lines[0][0],origin)
+assert.deepEqual(moved.lines[0].at(-1),origin)
+assert.deepEqual(moved.snapped[0],origin)
+origin=depot
 mode='disconnect'
 await assert.rejects(run,/unreachable/)
 mode='offline'
