@@ -100,13 +100,16 @@ export default function Dashboard(){
    change([...stops,{pt,name:'Delivery '+(stops.length+1),kg:10,start:0,end:240}])
  }
  const incomplete=![opts.capacity,opts.rate,opts.price,...stops.flatMap(s=>[s.kg,s.start,s.end])].every(Number.isFinite)
+ function isDemo(fleet:number){
+   return fleet===3&&opts.capacity===65&&opts.method==='Rebalance'&&JSON.stringify(stops)===JSON.stringify(sample)&&String(base)===String(depot)
+ }
  async function run(fleet=opts.fleet){
    reset()
    if(incomplete||!stops.length||stops.some(s=>s.kg<=0||s.start<0||s.end<s.start)||opts.capacity<=0||opts.rate<=0||opts.price<=0)return report('Check loads, delivery windows and vehicle settings.')
    const ctrl=new AbortController();job.current=ctrl;loading(true)
    try{
      let result:Plan|undefined
-     if(fleet===3&&opts.capacity===65&&opts.method==='Rebalance'&&JSON.stringify(stops)===JSON.stringify(sample)&&String(base)===String(depot)){
+     if(isDemo(fleet)){
        try{
          const res=await fetch('/api/demo',{signal:ctrl.signal})
          if(res.ok){
@@ -184,7 +187,7 @@ export default function Dashboard(){
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
  {cached&&<small>{cached}</small>}
- <Impact cloud={!!user} rescuing={rescuing} fail={fail} plan={plan} opts={opts} stops={stops} time={elapsed} playing={playing} play={play} seek={seek} replan={run} save={name=>persist({id:Date.now(),name,base,baseName,stops,plan,opts})}/>
+ <Impact demo={isDemo(opts.fleet)} focus={focus} onFocus={setFocus} cloud={!!user} rescuing={rescuing} fail={fail} plan={plan} opts={opts} stops={stops} time={elapsed} playing={playing} play={play} seek={seek} replan={run} save={name=>persist({id:Date.now(),name,base,baseName,stops,plan,opts})}/>
  <p role="status">{dbStatus}</p>
  {plan.routes.map((trip,i)=><button key={i} className={'trip '+(focus===i?'active':'')} style={{borderLeftColor:palette[i]}} onClick={()=>setFocus(i===focus?-1:i)}>
  <strong>Van 0{i+1} · {plan.km[i].toFixed(1)} km</strong>

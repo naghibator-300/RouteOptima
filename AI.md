@@ -16,6 +16,7 @@ These project instructions are transcribed from the development conversation. Th
 | "make the arrow inside the logo on the center but put it back on the left as it was" | Header |
 | "can you tell me how this solves a problem, and what grade would you give it" | Gap analysis |
 | "can you make it get the maximum amount of points exclunding the orad presentation and the physical  project" | Rebalance, comparison, replay, contingency planning, database, evaluation and documentation |
+| "make some dataa for this app, as a driver" | Fictional driver and parcel records, manifest view, CSV and checks |
 
 ## Verification and responsibility
 Automated checks independently reconstruct capacity, time windows, distance and stop coverage. They cannot establish human review. Student verification is pending. Each teammate should trace one real example by hand, reproduce the study, audit a failing case, check sources, and record name, date, commit, expected and observed result, and changes in the team log. Only claim contributions actually completed. The decision to dispatch remains with a human operator. Routing data can be incomplete.

@@ -2,6 +2,8 @@
 import {useState} from 'react'
 import type {Plan,Point,Stop} from '../lib/roads'
 import {palette} from '../lib/roads'
+import {drivers,parcels} from '../lib/driverDemo'
+import {ChevronRight} from 'lucide-react'
 export type Options={fleet:number,capacity:number,method:string,price:number,rate:number}
 export type Snapshot={id:number,name:string,stops:Stop[],opts:Options,plan:Plan,base:Point,baseName:string}
 import {client} from '../lib/cloud'
@@ -39,8 +41,38 @@ export function clock(t:number){
  return (m>=1440?'+'+Math.floor(m/1440)+'d ':'')+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 }
 const fix=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2})
-type Props={cloud:boolean,rescuing:boolean,fail:(v:number)=>void,plan:Plan,opts:Options,stops:Stop[],time:number,playing:boolean,play:(v:boolean)=>void,seek:(v:number)=>void,replan:(fleet:number)=>void,save:(name:string)=>void}
-export default function Impact({cloud,rescuing,fail,plan,opts,stops,time,playing,play,seek,replan,save}:Props){
+type Props={demo:boolean,focus:number,onFocus:(van:number)=>void,cloud:boolean,rescuing:boolean,fail:(v:number)=>void,plan:Plan,opts:Options,stops:Stop[],time:number,playing:boolean,play:(v:boolean)=>void,seek:(v:number)=>void,replan:(fleet:number)=>void,save:(name:string)=>void}
+function DriverManifest({plan,stops,time,focus,onFocus}:Pick<Props,'plan'|'stops'|'time'|'focus'|'onFocus'>){
+ return <details className="manifest">
+   <summary>Driver manifest <small>Demo</small><ChevronRight/></summary>
+   <select aria-label="View driver" value={focus} onChange={e=>onFocus(Number(e.target.value))}>
+     <option value={-1}>All drivers</option>
+     {plan.routes.map((_,v)=><option key={v} value={v}>{drivers[v]} · Van {v+1}</option>)}
+   </select>
+   {plan.timeline.map((trip,v)=>{
+     if(focus>=0&&focus!==v)return null
+     const done=trip.filter(l=>l.id>0&&l.end<=time).length
+     return <div className="schedule" key={v} style={{borderColor:palette[v]}}>
+       <strong>{drivers[v]} · Van {v+1}</strong>
+       <small>{done} of {plan.routes[v].length} delivered · {plan.km[v].toFixed(1)} km</small>
+       {trip.map((leg,i)=>{
+         const stamp=clock(leg.start)
+         if(leg.id===0)return <p key={i}>{stamp} · Return to depot</p>
+         if(leg.id===-2)return <p key={i}>{stamp} · {plan.rescue?.failed===v?'Breakdown':'Replanned'}</p>
+         if(leg.id===-1)return <p key={i}>{stamp} · Collect {plan.rescue?.transfers[v].map(id=>parcels[stops[id-1].name].id).join(', ')}</p>
+         const stop=stops[leg.id-1],parcel=parcels[stop.name]
+         const status=time>=leg.end?'Delivered':time>=leg.start?'At stop':time>=leg.arrival?'Waiting':time>=leg.depart?'En route':'Pending'
+         return <p key={i}>
+           <b>{stamp} · {leg.id}. {stop.name}</b> · {status}<br/>
+           {parcel.id} · {parcel.contents} · {stop.kg} kg<br/>{parcel.note}
+         </p>
+       })}
+     </div>
+   })}
+   <p>Fictional deliveries · <a href="/driver-demo.csv" download>Original three routes (CSV)</a></p>
+ </details>
+}
+export default function Impact({demo,focus,onFocus,cloud,rescuing,fail,plan,opts,stops,time,playing,play,seek,replan,save}:Props){
  const [name,setName]=useState(''),[days,daysTo]=useState('240'),[initial,setInitial]=useState(''),[monthly,setMonthly]=useState('0')
  const [fuel,choose]=useState('Diesel')
  const factor=(fuel==='Diesel'?10.18:8.887)/3.785411784
@@ -59,6 +91,7 @@ export default function Impact({cloud,rescuing,fail,plan,opts,stops,time,playing
  <input aria-label="Simulated minutes from departure" disabled={rescuing} type="range" min={0} max={finish} step="any" value={time} onChange={e=>{play(false);seek(+e.target.value)}}/>
  <small>Simulation · {done} of {stops.length} delivered · 5 min/sec</small>
  </div>}
+ {demo&&<DriverManifest plan={plan} stops={stops} time={time} focus={focus} onFocus={onFocus}/>}
  {rescue?<div className="incident"><h2>Van {rescue.failed+1} · stopped at {clock(rescue.at)}</h2>
  {rescue.transfers.map((ids,v)=>ids.length?<p key={v}><b>Van {v+1}</b> collects {ids.map(id=>stops[id-1].name).join(', ')} at {clock(plan.timeline[v].find(l=>l.id===-1)!.start)}.</p>:null)}
  {rescue.unserved.length>0&&<p className="alert">No feasible takeover found for {rescue.unserved.length} parcels. Dispatch assistance needed.</p>}

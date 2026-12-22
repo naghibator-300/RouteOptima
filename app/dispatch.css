@@ -199,6 +199,9 @@ button:disabled{opacity:.5;cursor:default}
 .difference strong{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
 .keep input,.history button:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
 .impact details input,.impact select{width:100%;margin-bottom:6px}
+.manifest .schedule{margin:10px 0 16px}
+.manifest .schedule p{padding-top:6px;border-top:1px solid var(--line);font-size:13px}
+.manifest .schedule b{color:var(--ink)}
 .schedule{border-left:4px solid;padding-left:10px}
 .vanIcon span{display:grid;place-items:center;color:white;font:800 12px system-ui;border:2px solid white;border-radius:8px;height:24px;box-shadow:0 2px 5px #122c45aa}
 .study{margin:19px 0 25px}

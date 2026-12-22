@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import './driver-demo.mjs'
 import {route,sample,depot} from '../lib/roads.ts'
 let origin=depot
 let mode='ok',calls=0

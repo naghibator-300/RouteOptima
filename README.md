@@ -13,6 +13,18 @@ Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [on
 4. For another scenario, search for a public address such as Ștefan cel Mare 83 and verify locality and building number. Choose a stop or depot. Pin placement is also available. Change weight and service-start windows in minutes after 08:00. The configured fleet shares capacity and consumption.
 5. In Research lab, change the benchmark comparison, download the raw trials and test a new layout. Lab CSV has five columns without headers: x km east, y km north, kg, earliest and latest minutes. See [example](public/demo.csv). The road planner uses geographic coordinates, separately from these synthetic cases.
 
+## Driver demo
+
+With the default nine pins, choose **Optimize routes → Driver manifest** in Routes. Select a driver to focus the map. Play the trip or drag the time slider to see delivery status. At 08:14, Alex has finished Buiucani. Simulate a Van 1 breakdown and switch to All drivers to see which vans collect his remaining parcels. The manifest follows the simulated assignments, including restored demo plans.
+
+| Driver | Van | Stops in order | Load |
+| --- | --- | --- | --- |
+| Alex Rusu | 1 | Buiucani → Alba Iulia → Centru | 56 kg |
+| Irina Popa | 2 | Valea Trandafirilor → Botanica → Dacia | 54 kg |
+| Mihai Lupu | 3 | Circul → Râșcani → Ciocana | 55 kg |
+
+The [driver CSV](public/driver-demo.csv) contains the original 08:00 dispatch, before any breakdown. Times use the same minute display as the replay. Names, parcels and instructions are fictional. No driver accounts or personal records are created. The CSV is a reference sheet for drivers and uses a different format from the lab input. After updating the sample, run `node scripts/driver-demo.mjs --write` and `npm test`.
+
 ## Architecture
 - Next.js App Router and TypeScript. Leaflet displays streets and playback. Photon searches through /api/address. OSRM Table supplies directed costs for all methods. OSRM Route supplies timed directions for the selected plan. /api/demo serves a dated OSRM snapshot for the unchanged nine-stop example using Rebalance, three 65 kg vans and the default depot. Adjusting inputs requests fresh directions. Live requests require network access and may be rate-limited. The lab needs no road API after loading.
 - lib/solver.cjs is shared between the site and Node evaluation scripts. lib/roads.ts checks service times again after directions return. Replay interpolates distance along each leg at constant speed and pauses during waiting and service. No live tracking.
