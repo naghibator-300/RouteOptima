@@ -18,21 +18,40 @@ function Numeric({value,update}:{value:number,update:(v:number)=>void}){
      update(/\d/.test(raw)?Number(raw.replace(',','.')):NaN)
    }}/>
 }
+const stopsKey='routeoptima.stops.v1'
 const depotKey='routeoptima.depot'
 function inCity(pt:Point){
  return Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)&&pt[0]>=46.9&&pt[0]<=47.15&&pt[1]>=28.65&&pt[1]<=29.04
 }
 export default function Dashboard(){
- const [stops,setStops]=useState(sample),[opts,setOpts]=useState(config)
+ const [stops,renderStops]=useState<Stop[]>(sample),[opts,setOpts]=useState(config)
  const [plan,setPlan]=useState<Plan|null>(null),[focus,setFocus]=useState(-1)
  const [adding,add]=useState(false),[panel,view]=useState('Stops')
  const [busy,loading]=useState(false),[error,report]=useState('')
  const [compact,collapse]=useState(false),[query,search]=useState(''),[center,recenter]=useState(0)
  const scroller=useRef<HTMLDivElement>(null)
  const [baseName,setBaseName]=useState('')
- const [removed,remember]=useState<{stop:Stop,index:number}|null>(null)
+ const [removed,remember]=useState<{items:Stop[],index:number}|null>(null)
+ const [storageWarning,warn]=useState('')
+ function setStops(next:Stop[]){
+   renderStops(next)
+   try{
+     localStorage.setItem(stopsKey,JSON.stringify(next))
+     warn('')
+   }catch{warn('Could not save stops. Allow browser storage before refreshing.')}
+ }
  const [base,setBase]=useState<Point>(depot),[moving,move]=useState(false)
  useEffect(()=>{
+   try{
+     const raw=localStorage.getItem(stopsKey)
+     if(raw!==null){
+       const cached=JSON.parse(raw)
+       if(!Array.isArray(cached)||cached.length>40||!cached.every(s=>
+         inCity(s?.pt)&&typeof s.name==='string'&&[s.kg,s.start,s.end].every(n=>n===null||Number.isFinite(n))
+       ))throw Error()
+       renderStops(cached.map(s=>({...s,kg:s.kg??NaN,start:s.start??NaN,end:s.end??NaN})))
+     }
+   }catch{warn('Could not restore saved stops. Showing demo stops.')}
    try{const saved=JSON.parse(localStorage.getItem(depotKey)||'null');if(inCity(saved))setBase(saved);else if(inCity(saved?.pt)){setBase(saved.pt);setBaseName(typeof saved.name==="string"?saved.name:"")}}catch{}
  },[])
  function relocate(pt:Point,name=""){
@@ -103,15 +122,19 @@ export default function Dashboard(){
  <div className="tabs">{['Stops','Routes','Settings'].map((s,i)=><button key={s} className={panel===s?'tabon':''} onClick={()=>{view(s);collapse(false)}}>{i===0?<MapPin/>:i===1?<Truck/>:<SlidersHorizontal/>}{s}</button>)}</div>
  <div className="scroll" key={panel} ref={scroller}>
  {panel!=='Routes'&&<AddressSearch full={stops.length>=40} onPick={chooseAddress}/>}
- {panel==='Stops'&&removed&&<div className="undo" role="status">Stop removed<button onClick={()=>{const next=stops.slice();next.splice(removed.index,0,removed.stop);change(next)}}>Undo</button></div>}
+ {panel==='Stops'&&removed&&<div className="undo" role="status">{removed.items.length===1?'Stop removed':'Cleared '+removed.items.length+' stops'}<button onClick={()=>{const next=stops.slice();next.splice(removed.index,0,...removed.items);change(next)}}>Undo</button></div>}
  {panel==='Stops'&&<>
- <div className="summary"><strong>{stops.length} deliveries</strong><small>{opts.fleet} vans · {Number.isFinite(opts.capacity)?opts.capacity:"—"} kg each</small></div>
- <label className="searchbox"><Search size={18}/><input type="search" placeholder="Filter existing stops" aria-label="Filter stops by name" value={query} onChange={e=>search(e.target.value)}/></label>
- {!stops.some(s=>s.name.toLowerCase().includes(query.trim().toLowerCase()))&&<p>{stops.length?'No matching stops.':'Choose Add stop to drop a pin.'}</p>}
+ {storageWarning&&<p className="alert" role="alert">{storageWarning}</p>}
+ <div className="summary"><div><strong>{stops.length} {stops.length===1?'delivery':'deliveries'}</strong><small>{opts.fleet} vans · {Number.isFinite(opts.capacity)?opts.capacity:"—"} kg each</small></div>
+ <button className="clearAll" disabled={!stops.length} onClick={()=>{
+   change([]);remember({items:stops,index:0});scroller.current?.scrollTo({top:0})
+ }}><Trash2 size={16}/>Clear all</button></div>
+ {stops.length>0&&<label className="searchbox"><Search size={18}/><input type="search" placeholder="Filter existing stops" aria-label="Filter stops by name" value={query} onChange={e=>search(e.target.value)}/></label>}
+ {!stops.some(s=>s.name.toLowerCase().includes(query.trim().toLowerCase()))&&<p>{stops.length?'No matching stops.':'Search for an address or add a pin on the map.'}</p>}
  {stops.map((s,i)=>s.name.toLowerCase().includes(query.trim().toLowerCase())&&<div className="stoprow" key={s.name+i}><details><summary><span className="num">{i+1}</span><span className="stopname">{s.name}</span><small>{Number.isFinite(s.kg)?s.kg:"—"} kg</small><ChevronRight/></summary>
  <p>{s.pt.map(n=>n.toFixed(5)).join(', ')} · minutes after 08:00</p>
  <div className="edits">{(['kg','start','end'] as const).map(k=><label key={k}>{k}<Numeric value={s[k]} update={v=>{reset();setStops(stops.map((o,j)=>i===j?{...o,[k]:v}:o))}}/></label>)}</div>
- </details><button className="deleteStop" title="Remove stop" aria-label={'Remove stop '+(i+1)+' '+s.name} onClick={()=>{change(stops.filter((_,j)=>j!==i));remember({stop:s,index:i});scroller.current?.scrollTo({top:0})}}><Trash2 size={18}/></button></div>)}
+ </details><button className="deleteStop" title="Remove stop" aria-label={'Remove stop '+(i+1)+' '+s.name} onClick={()=>{change(stops.filter((_,j)=>j!==i));remember({items:[s],index:i});scroller.current?.scrollTo({top:0})}}><Trash2 size={18}/></button></div>)}
  </>}
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
@@ -131,7 +154,7 @@ export default function Dashboard(){
  <p>Hybrid combines ant colony optimization and 2-Opt. Each delivery takes four minutes. Driving times exclude live traffic.</p></div>}
  </div>
 
- <div className="footer"><button className="go" onClick={busy?reset:run}>{busy?<LoaderCircle/>:<Navigation fill="currentColor"/>}{busy?'Cancel routing':'Optimize routes'}</button>
+ <div className="footer"><button className="go" disabled={!stops.length} onClick={busy?reset:run}>{busy?<LoaderCircle/>:<Navigation fill="currentColor"/>}{busy?'Cancel routing':'Optimize routes'}</button>
  <small>Demo · Public pins only · Routing by OSRM</small></div>
  </div></div></div>
 }
