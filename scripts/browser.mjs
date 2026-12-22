@@ -4,6 +4,34 @@ import {spawn} from 'node:child_process'
 import {chromium} from 'playwright'
 const origin='http://127.0.0.1:3105'
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3105'],{stdio:'inherit'})
+async function checkLayout(page,selector){
+ const original=page.viewportSize()
+ if(original.width!==390)return
+ await page.locator(selector).first().waitFor()
+ for(const width of [320,390,440,441,650,651,740,741,768,1024,1366]){
+   await page.setViewportSize({...original,width})
+   const issues=await page.evaluate(()=>{
+     const bad=[]
+     if(document.documentElement.scrollWidth>innerWidth)bad.push('page overflow')
+     for(const el of document.querySelectorAll('.switcher a,.modes,.modes button,.tabs button,.experiment article.row,.experiment article.row label')){
+       if(el.scrollWidth>el.clientWidth+1)bad.push(el.textContent+' overflow')
+     }
+     for(const button of document.querySelectorAll('.modes button')){
+       const label=new Range()
+       label.selectNodeContents(button.lastChild)
+       if(label.getClientRects().length!==1)bad.push(button.textContent+' wrapped')
+       const icon=button.querySelector('svg')
+       const {width,height}=icon.getBoundingClientRect()
+       if(width && (width!==17||height!==17||getComputedStyle(icon).cursor==='crosshair'))bad.push(button.textContent+' icon')
+     }
+     const plot=document.querySelector('.routePlot')
+     if(plot && plot.getBoundingClientRect().width<200)bad.push('simulation map collapsed')
+     return bad
+   })
+   assert.deepEqual(issues,[],selector+' at '+width+'px — '+issues.join(', '))
+ }
+ await page.setViewportSize(original)
+}
 let browser
 try{
  for(let i=0;i<50;i++){
@@ -25,6 +53,7 @@ try{
    const button=name=>page.getByRole('button',{name,exact:true})
    await page.goto(origin)
    await page.locator('.leaflet-container').waitFor()
+   await checkLayout(page,'.tabs button')
    await button('Log in').click()
    await button('Register').click()
    await page.getByRole('heading',{name:'Create account'}).waitFor()
@@ -97,6 +126,7 @@ try{
    assert.deepEqual(errors,[])
    await page.goto(origin+'/lab',{waitUntil:'networkidle'})
    await page.getByText('17.51% shorter').waitFor()
+   await checkLayout(page,'.routePlot')
    for(const file of ['RouteOptima-Abstract.pdf','RouteOptima-Annex.pdf']){
      const [download]=await Promise.all([
        page.waitForEvent('download'),
@@ -113,6 +143,7 @@ try{
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.deepEqual(errors,[])
    await page.goto(origin+'/fleet',{waitUntil:'networkidle'})
+   await checkLayout(page,'.modes button')
    await button('Driver').click()
    await page.getByText('Join your van').waitFor()
    await button('Field study').click()

@@ -88,7 +88,13 @@ button:disabled{opacity:.5;cursor:default}
 .experiment .on{background:#def9ff}
 .experiment .on button{background:var(--ink);color:white}
 .experiment [role=status]:empty{display:none}
-.experiment main svg,.experiment svg{border-radius:20px}
+.experiment article.row label{min-width:0}
+.experiment article.row input{min-width:0}
+@media(max-width:740px){
+ .experiment article.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .experiment article.row input{width:100%}
+ .experiment article.row button{grid-column:1/-1}
+}
 .experiment td,.experiment th{border-color:var(--line)}
 .experiment details button{margin-top:8px}
 @media(max-width:820px){
@@ -133,8 +139,6 @@ button:disabled{opacity:.5;cursor:default}
  .wordmark svg{width:17px}
  .switcher svg{display:none}
  .switcher a{padding:8px;font-size:12px}
- .experiment .row label{width:45%}
- .experiment .row input{width:100%}
 }
 @media(max-height:730px) and (max-width:820px){.sheet{height:57%}.footer small{display:none}.heading{padding-top:13px}.heading h1{font-size:19px}.heading button{min-height:32px;width:32px}}
 @media(max-height:550px){.dispatch{height:auto;min-height:100dvh}.workspace{min-height:620px}.mapstage{min-height:240px}.sheet{overflow:auto}.scroll{min-height:160px}}
@@ -228,9 +232,7 @@ button:disabled{opacity:.5;cursor:default}
 .experiment .grid aside{overflow-x:auto}
 @media(max-width:820px){
  .studygrid{grid-template-columns:1fr;gap:16px}
- .study table{table-layout:fixed}
- .study table th:first-child{width:31%}
- .study td,.study th{padding:7px 1px;font-size:11px;overflow-wrap:anywhere}
+ .study td,.study th{padding:7px 1px;font-size:11px}
  .experiment .grid aside button{font-size:12px;padding:7px}
 }
 @media print{
@@ -242,7 +244,8 @@ button:disabled{opacity:.5;cursor:default}
 
 
 .navline .accountButton,.failControls button,.accountPanel button[type=submit]{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--ink);color:white;min-height:40px;padding:9px 16px}
-.accountPanel{margin:auto;padding:26px;border:none;border-radius:22px;width:min(390px,92vw);color:var(--ink);box-shadow:var(--shadow);overflow-wrap:anywhere}
+.accountPanel{margin:auto;padding:26px;border:none;border-radius:22px;width:min(390px,92vw);color:var(--ink);box-shadow:var(--shadow)}
+.accountPanel strong{font-size:16px;margin:0;overflow-wrap:anywhere}
 .accountPanel::backdrop{background:#10293988}
 .accountPanel h2{font-size:23px;margin:0 0 12px}
 .accountPanel form,.accountPanel label{display:grid;gap:12px}
@@ -262,7 +265,9 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:350px){.navline .wordmark{font-size:0;gap:0}}
 
 
-.operations{max-width:1100px;overflow-wrap:anywhere}
+.operations{max-width:1100px;overflow-wrap:break-word}
+.operations code,.operations p{overflow-wrap:anywhere}
+button .lucide,.switcher .lucide,.papers .lucide{flex:none}
 .opsHead,.modes,.modes button,.joinVan,.launch,.studyGrid .check{display:flex;gap:9px;align-items:center}
 .opsHead{justify-content:space-between;flex-wrap:wrap;margin:8px 0}
 .operations h1{font-size:27px;line-height:1.2}
@@ -272,7 +277,7 @@ button:disabled{opacity:.5;cursor:default}
 .operations a{color:#006d90;font-weight:700}
 .operations button,.operations input,.operations select{min-height:42px}
 .modes{margin:20px 0;background:white;border-radius:26px;padding:5px;width:fit-content;gap:3px}
-.modes button{border:none;justify-content:center}
+.modes button{border:none;justify-content:center;white-space:nowrap;flex:none}
 .modes [aria-pressed=true],.operations .launch,.dispatch .launch{background:var(--ink);color:white}
 .launch{justify-content:center;width:100%;padding:12px;margin:10px 0}
 .operations .danger{color:#a72e16}
@@ -294,7 +299,7 @@ button:disabled{opacity:.5;cursor:default}
  .operations{padding:15px 12px}
  .operations h1{font-size:23px}
  .modes{width:100%;gap:1px}
- .modes button{padding:8px 4px;font-size:13px;flex:1;white-space:nowrap;gap:4px}
+ .modes button{padding:8px 4px;font-size:13px;flex:1;gap:4px}
  .studyGrid{grid-template-columns:1fr}
 }
 @media(max-width:440px){.navline .wordmark{font-size:0;gap:0}.modes svg{display:none}}

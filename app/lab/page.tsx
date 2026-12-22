@@ -73,7 +73,7 @@ export default function Planner(){
       <section>{metrics.map(([name,value])=><article key={name}><small>{name}</small><strong>{value}</strong></article>)}</section>
       <div className="grid">
         <article><div className="row"><h2>Simulation map</h2><small>{selected} · {r.routes.length} vehicles used</small></div>
-          <svg viewBox="0 0 600 430" aria-label="Delivery routes with depot at centre" onClick={e=>{
+          <svg className="routePlot" viewBox="0 0 600 430" aria-label="Delivery routes with depot at centre" onClick={e=>{
             if(dirty)return message('Apply pending changes before adding stops.')
             const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
             calculate([...data,[+((p.x-300)/scale).toFixed(2),+((215-p.y)/scale).toFixed(2),10,0,240]])
