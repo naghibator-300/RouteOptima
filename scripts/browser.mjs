@@ -13,7 +13,7 @@ try{
  for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:844}})
    const errors=[]
-   page.on('pageerror',e=>errors.push(e.message))
+   page.on('pageerror',e=>errors.push(page.url()+' '+e.message))
    page.setDefaultTimeout(12500)
    await page.route('**/*',r=>{
      const url=r.request().url()
@@ -48,6 +48,7 @@ try{
    await page.getByText('Saved plan',{exact:false}).first().waitFor()
    await button('Replan with 2 vans').click()
    await page.getByText(/Cannot reach OSRM|Road service returned|Routing failed|Failed to fetch/).waitFor()
+   assert.deepEqual(errors,[])
    await page.goto(origin+'/lab',{waitUntil:'networkidle'})
    await page.getByText('17.51% shorter').waitFor()
    await page.locator('.study select').selectOption('0')

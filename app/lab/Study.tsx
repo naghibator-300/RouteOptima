@@ -8,7 +8,7 @@ export default function Study(){
  <div className="row"><h2>Benchmark results</h2><small>120 synthetic scenarios · {data.runs} runs · 10 vans</small></div>
  <div className="studygrid"><div>
  <label>Comparison<select value={index} onChange={e=>setIndex(Number(e.target.value))}>
- {data.pairs.map((p,i)=><option value={i} key={i}>{p.method} vs {p.baseline}</option>)}
+ {data.pairs.map((p,i)=><option value={i} key={i}>{p.method+' vs '+p.baseline}</option>)}
  </select></label>
  <strong>{pair.mean.toFixed(2)}% shorter</strong>
  <p>Mean distance reduction · 95% bootstrap interval {pair.lower.toFixed(2)}–{pair.upper.toFixed(2)}%. {pair.wins} wins in {pair.n} matched cases with all stops served.</p>

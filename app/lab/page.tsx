@@ -80,7 +80,7 @@ export default function Planner(){
             <rect width="600" height="430" fill="url(#grid)"/>
             {r.routes.map((route,j)=><polyline key={j} points={[0,...route,0].map(xy).join(' ')} stroke={colors[j%5]} fill="none" strokeWidth="3"/>)}
             {data.map((row,j)=><g key={j} transform={'translate('+xy(j+1)+')'}>
-              <title>Stop {j+1} · {row[2]} kg</title>
+              <title>{'Stop '+(j+1)+' · '+row[2]+' kg'}</title>
               <circle r="14" fill={colors[r.routes.findIndex(route=>route.includes(j+1))%5]||'#ae1829'} stroke="white" strokeWidth="2"/>
               <text y="4" textAnchor="middle" fill="white" fontSize="12" fontWeight="700">{j+1}</text></g>)}
             <path d="M300 200l15 15-15 15-15-15Z" fill="#11253c" stroke="white"/>
