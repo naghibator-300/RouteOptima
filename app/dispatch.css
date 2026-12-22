@@ -1,0 +1,67 @@
+﻿.dispatch{min-height:100vh;background:#f3f6fa;color:#14243e;font:14px/1.45 "Segoe UI",sans-serif;--blue:#205be5;--line:#dee5ee}
+.dispatch svg.lucide{width:17px;height:17px;background:none;cursor:inherit;border-radius:0;flex-shrink:0}
+.dispatch .leaflet-overlay-pane svg{background:none;border-radius:0;cursor:grab}
+.topbar,.brand,.topbar a,.city,.actions,.heading,.metric>div,.maphead,.mapfoot,.tabs,.summary,.dispatch summary,.edits,.dispatch button{display:flex;align-items:center;gap:9px}
+.topbar{background:#101f38;color:white;min-height:68px;padding:0 4%;gap:28px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px;margin-right:28px}
+.brand span{background:#326aff;border-radius:10px;padding:8px}
+.brand svg.lucide{height:22px;width:22px}
+.topbar a,.city{color:#c3cee2;text-decoration:none;font-weight:500;font-size:14px}
+.topbar a{height:68px;border-bottom:3px solid transparent;padding:4px 6px 0}
+.topbar .current,.topbar a:hover{color:white;border-color:#71a5ff}
+.city{margin-left:auto;font-size:13px}
+.workspace{max-width:1680px;margin:auto;padding:26px 4%}
+.heading,.maphead,.mapfoot,.summary{justify-content:space-between}
+.heading small{letter-spacing:1.7px;font-size:10px;font-weight:700;color:#506783}
+.heading h1{font-size:32px;letter-spacing:-1.25px;font-weight:650}
+.dispatch button{border:1px solid #d7dfea;justify-content:center;color:#243856;font-size:13px;font-weight:600;padding:10px 14px;transition:background .18s}
+.dispatch button:hover,.dispatch .active{background:#edf3ff;border-color:#adc7fe;color:#134aca}
+.dispatch button:disabled{opacity:.55}
+.dispatch .go{background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 3px 7px #205be526}
+.dispatch .go:hover{background:#174ac3;color:white}
+.cards,.console{display:grid;gap:16px;margin-top:19px}
+.cards{grid-template-columns:repeat(4,1fr)}
+.metric,.surface{border-radius:15px;border:1px solid var(--line);background:white;box-shadow:0 2px 5px #18335b06;min-width:0;overflow:hidden}
+.metric{padding:15px 20px}
+.metric>div{font-weight:600;font-size:13px;color:#496080}
+.metric svg.lucide{padding:6px;width:30px;height:30px;color:#205be5;background:#e9f1ff;border-radius:9px}
+.metric:nth-child(2) svg{color:#008269;background:#ddf8ef}
+.metric:nth-child(3) svg{color:#7842bd;background:#f1eaff}
+.metric:nth-child(4) svg{color:#ad5809;background:#fff1dc}
+.metric strong{font-size:29px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.dispatch small{font-size:12px;color:#61738c;letter-spacing:0}
+.metric strong small{font-size:16px;font-weight:500}
+.console{grid-template-columns:minmax(0,1fr) 370px}
+.surface{display:flex;flex-direction:column}
+.maphead,.tabs{height:64px;padding:0 19px;border-bottom:1px solid var(--line)}
+.maphead h2,.settings h2{margin:0;font-size:17px}
+.maphead span{font-size:13px;font-weight:400;color:#61738c}
+.mapbox{position:relative;isolation:isolate;flex:1;min-height:clamp(420px,54vh,780px);background:#eaf0f6}
+.tiles{position:absolute;inset:0}
+.placing .tiles{cursor:crosshair}
+.pin{display:grid;place-items:center;width:30px;height:30px;color:white;font:bold 13px system-ui;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px #16243c60}
+.warning{position:absolute;left:12px;top:12px;background:white;color:#9a3412;padding:8px;z-index:1000}
+.mapfoot,.bottom{font-size:12px;color:#506783}
+.mapfoot{padding:14px 18px;border-top:1px solid var(--line)}
+.mapfoot span{white-space:nowrap;font-weight:600}
+.mapfoot em,.alert{color:#ab3122;font-style:normal}
+.tabs{gap:0;padding:0 8px}
+.tabs button{flex:1;padding:0 5px;height:100%;border-radius:0;border:0;border-bottom:3px solid transparent}
+.tabs .tabon{color:var(--blue);border-color:var(--blue)}
+.scroll{overflow:auto;height:calc(clamp(420px,54vh,780px) + 48px);padding:18px}
+.summary strong,.trip strong{font-size:16px;letter-spacing:-.3px;margin:0}
+.right details{padding:0;margin:0;border:none;border-radius:0;border-bottom:1px solid var(--line)}
+.right summary{padding:14px 0;font-size:13px}
+.right summary small{margin-left:auto;font-weight:500}
+.right summary svg{color:#7788a2}
+.right details[open] summary svg{transform:rotate(90deg)}
+.num{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#eef3fd;color:#284fa6}
+.edits label,.edits input,.settings input{width:100%;min-width:0}
+.dispatch .remove{margin:12px 0;color:#ad3328}
+.settings{display:grid;gap:12px}
+.dispatch .trip{display:block;text-align:left;margin:14px 0;width:100%;border-left:4px solid}
+.trip p{margin:5px 0}
+.bottom{padding:14px 0}
+@media(max-width:1000px){.console{grid-template-columns:1fr}.scroll{height:auto;max-height:520px}.cards{grid-template-columns:repeat(2,1fr)}.city{display:none}}
+@media(max-width:680px){.topbar{gap:8px;flex-wrap:wrap;padding-top:12px}.brand{width:100%}.topbar a{height:42px}.heading{align-items:flex-start;flex-direction:column}.actions{flex-wrap:wrap}.dispatch button{padding:9px;font-size:12px}.cards{gap:8px}.metric{padding:11px}.metric strong{font-size:24px}.metric>div{font-size:12px}.maphead span{display:none}.mapbox{min-height:380px}.workspace{padding-top:14px}}
+
