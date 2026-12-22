@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {chromium} from 'playwright'
+const origin='http://127.0.0.1:3105'
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3105'],{stdio:'inherit'})
+let browser
+try{
+ for(let i=0;i<50;i++){
+   try{if((await fetch(origin)).ok)break}catch{}
+   await new Promise(r=>setTimeout(r,300))
+ }
+ browser=await chromium.launch()
+ for(const width of [390,1366]){
+   const page=await browser.newPage({viewport:{width,height:844}})
+   const errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   page.setDefaultTimeout(12500)
+   await page.route('**/*',r=>{
+     const url=r.request().url()
+     if(url.startsWith(origin))return r.continue()
+     if(url.includes('tile.openstreetmap.org'))return r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')})
+     return r.abort()
+   })
+   const button=name=>page.getByRole('button',{name,exact:true})
+   await page.goto(origin)
+   await page.locator('.leaflet-container').waitFor()
+   await button('Optimize routes').click()
+   await page.getByText(/shorter than greedy/).waitFor()
+   assert.equal(await page.locator('.trip').count(),3)
+   await button('Play').click()
+   await button('Pause').waitFor()
+   await page.waitForFunction(()=>Number(document.querySelector('.replay input')?.value)>0)
+   await button('Pause').click()
+   assert.equal(await page.locator('.vanIcon').count(),3)
+   await page.getByLabel('Plan name').fill('Test dispatch')
+   await button('Save plan').click()
+   await page.getByText('Plan saved in Settings.').waitFor()
+   await button('Stops').click()
+   await button('Clear all').click()
+   await button('Undo').click()
+   assert.equal(await page.locator('.stoprow').count(),9)
+   await button('Clear all').click()
+   await page.reload()
+   await page.getByText('0 deliveries').waitFor()
+   await button('Settings').click()
+   await page.locator('.history summary').click()
+   await page.getByRole('button',{name:/^Test dispatch/}).click()
+   await page.getByText('Saved plan',{exact:false}).first().waitFor()
+   await button('Replan with 2 vans').click()
+   await page.getByText(/Cannot reach OSRM|Road service returned|Routing failed|Failed to fetch/).waitFor()
+   await page.goto(origin+'/lab',{waitUntil:'networkidle'})
+   await page.getByText('17.51% shorter').waitFor()
+   await page.locator('.study select').selectOption('0')
+   await page.getByText('5.42% shorter').waitFor()
+   await button('Save run').click()
+   await page.getByText('Run saved.').waitFor()
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   assert.deepEqual(errors,[])
+   console.log('Browser checks passed at '+width+'px')
+   await page.close()
+ }
+}finally{await browser?.close();server.kill()}
