@@ -1,9 +1,10 @@
 ﻿'use client'
+import {useAuth} from '../Account'
 import Study from './Study'
 import Nav from '../Nav'
 import {useEffect,useState} from 'react'
 import solve from '../../lib/solver.cjs'
-import {historyOf,storageName,type Run} from '../../lib/store'
+import {historyOf,type Run} from '../../lib/store'
 
 const demo=[[-7,4],[-6,1],[-4,5],[-3,3],[-6,3],[2,5],[5,4],[7,2],[3,2],[6,0],[-4,-3],[-2,-5],[1,-4],[3,-5],[5,-3]].map(([x,y],i)=>[x,y,8+i%5,i%4*8,90+i*7])
 const defaults=[3,60,9,24]
@@ -17,6 +18,7 @@ function compare(data:number[][],settings:number[],timed:boolean){
   })
 }
 export default function Planner(){
+  const user=useAuth(),storageName=user?'Supabase · my account':'IndexedDB · this browser'
   const [plan,setPlan]=useState(()=>({data:demo,settings:defaults,runs:compare(demo,defaults,false)}))
   const [inputs,setInputs]=useState(defaults.map(String))
   const [text,setText]=useState(csv(demo))
@@ -27,7 +29,7 @@ export default function Planner(){
   const {data,settings,runs}=plan
   useEffect(()=>{
     let live=true
-    historyOf().then(rows=>{if(live)setSaved(rows)}).catch(()=>message('Storage unavailable. Check browser or Supabase settings.'))
+    historyOf(undefined,user?.id).then(rows=>{if(live)setSaved(rows)}).catch(()=>message('Storage unavailable. Check browser or Supabase settings.'))
     return ()=>{live=false}
   },[])
   function calculate(rows:number[][],values=inputs.map(Number)){
@@ -42,7 +44,7 @@ export default function Planner(){
   async function save(){
     setBusy(true)
     try{
-      setSaved(await historyOf({...plan,selected,id:Date.now()}))
+      setSaved(await historyOf({...plan,selected,id:Date.now()},user?.id))
       message('Run saved.')
     }catch{message('Save failed. Check database access and configuration.')}
     finally{setBusy(false)}

@@ -1,7 +1,7 @@
 'use client'
 import L from 'leaflet'
 import {useEffect,useRef,useState} from 'react'
-import {depot,palette,type Point,type Plan,type Stop} from '../lib/roads'
+import {progress,depot,palette,type Point,type Plan,type Stop} from '../lib/roads'
 
 type Props={elapsed:number,base:Point,center:number,stops:Stop[],plan:Plan|null,focus:number,adding:boolean,onAdd:(pt:Point)=>void}
 export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onAdd}:Props){
@@ -31,8 +31,12 @@ export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onA
     plan?.lines.forEach((line,i)=>{
       const active=focus<0||i===focus
       L.polyline(line,{color:'white',weight:11,opacity:active?.92:.15}).addTo(layer)
-      L.polyline(line,{color:palette[i],weight:7,opacity:active?.95:.18}).bindTooltip('Van '+(i+1)).addTo(layer)
+      L.polyline(line,{color:palette[i],weight:7,dashArray:plan.rescue?.estimated&&plan.rescue.transfers[i].length?'10 9':undefined,opacity:active?.95:.18}).bindTooltip('Van '+(i+1)).addTo(layer)
     })
+    if(plan?.rescue){
+      const icon=L.divIcon({className:'failurePin',iconSize:[32,32],html:'!'})
+      L.marker(plan.rescue.point,{icon,title:'Van breakdown and collection point',zIndexOffset:800}).bindTooltip('Van '+(plan.rescue.failed+1)+' · pickup point').addTo(layer)
+    }
     const pins=plan?.snapped??[base,...stops.map(s=>s.pt)]
     pins.forEach((pt,i)=>{
       const van=plan?.routes.findIndex(r=>r.includes(i))??-1
@@ -64,22 +68,7 @@ export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onA
       const leg=plan.timeline[i].find(l=>elapsed<l.end)
       marker.setOpacity(!leg||elapsed===0?0:focus<0||focus===i?1:0.25)
       if(!leg)return
-      const line=plan.lines[i]
-      const duration=leg.arrival-leg.depart
-      const fraction=duration>0?Math.min(1,(elapsed-leg.depart)/duration):1
-      let length=0
-      const dist=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*0.682)
-      for(let k=leg.from;k<leg.to;k++)length+=dist(line[k],line[k+1])
-      let left=length*fraction
-      for(let k=leg.from;k<leg.to;k++){
-        const a=line[k],b=line[k+1],d=dist(a,b)
-        if(d&&left<d){
-          marker.setLatLng([a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d])
-          return
-        }
-        left-=d
-      }
-      marker.setLatLng(line[leg.to])
+      marker.setLatLng(progress(plan.lines[i],leg,elapsed).pt)
     })
   },[elapsed,plan,focus])
   return <div className={'mapbox '+(adding?'placing':'')}><div ref={el} className="tiles"/>

@@ -9,7 +9,8 @@ export const sample:Stop[]=[
 ].map(([name,x,y],i)=>({name:String(name),pt:[Number(x),Number(y)],kg:[17,21,18,19,20,16,22,14,18][i],start:0,end:240}))
 export const palette=['#215ded','#008269','#ca5905','#8538c1','#be286b','#157792']
 export type Leg={id:number,depart:number,arrival:number,start:number,end:number,from:number,to:number}
-export type Plan={timeline:Leg[][],comparison:{baseline:number,selected:number,missed:number[],oneLess:number[]},lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
+export type Rescue={failed:number,at:number,point:Point,estimated:boolean,transfers:number[][],unserved:number[],beforeKm:number,peak:number[]}
+export type Plan={rescue?:Rescue,timeline:Leg[][],comparison:{baseline:number,selected:number,missed:number[],oneLess:number[]},lines:Point[][],routes:number[][],missed:number[],km:number[],minutes:number[],snapped:Point[]}
 const host=(process.env.NEXT_PUBLIC_OSRM_URL||'https://router.project-osrm.org').replace(/\/$/,'')
 let last=0
 async function request(service:string,pts:Point[],options:string,signal:AbortSignal){
@@ -72,4 +73,161 @@ export async function route(stops:Stop[],fleet:number,cap:number,method:string,s
     result.lines.push(line);result.km.push(km);result.minutes.push(time)
   }
   return result
+}
+
+// Event ids: positive = delivery, 0 = depot, -1 = transfer, -2 = position at incident.
+const metric=(a:Point,b:Point)=>111.2*Math.hypot(a[0]-b[0],(a[1]-b[1])*0.682)
+function length(line:Point[]){
+ return line.reduce((s,p,i)=>i?s+metric(line[i-1],p):0,0)
+}
+export function progress(line:Point[],leg:Leg,t:number){
+ const portion=leg.arrival>leg.depart?Math.max(0,Math.min(1,(t-leg.depart)/(leg.arrival-leg.depart))):1
+ let left=length(line.slice(leg.from,leg.to+1))*portion
+ for(let k=leg.from;k<leg.to;k++){
+   const a=line[k],b=line[k+1],d=metric(a,b)
+   if(d&&left<d){
+     const pt:Point=[a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d]
+     return {pt,cut:k+1}
+   }
+   left-=d
+ }
+ return {pt:line[leg.to],cut:leg.to+1}
+}
+export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at:number,signal:AbortSignal){
+ if(plan.rescue||!Number.isFinite(at)||at<0||!plan.timeline[failed])throw Error('Choose an active van.')
+ const weight=(ids:number[])=>ids.reduce((s,id)=>s+stops[id-1].kg,0)
+ const states=plan.timeline.map((legs,v)=>{
+   const line=plan.lines[v],current=legs.find(l=>l.end>at)
+   const fixed=legs.filter(l=>l.end<=at)
+   let pt=plan.snapped[0],time=at,prefix=line.slice()
+   if(current){
+     const pos=progress(line,current,at)
+     pt=pos.pt
+     if(v!==failed&&current.id>0&&at>=current.start){
+       // A working van finishes service already in progress.
+       fixed.push(current);time=current.end;prefix=line.slice(0,current.to+1)
+     }else{
+       prefix=line.slice(0,pos.cut);prefix.push(pt)
+       fixed.push({...current,id:-2,arrival:Math.min(current.arrival,at),start:at,end:at,to:prefix.length-1})
+     }
+   }else if(at>legs[legs.length-1].end){
+     fixed.push({id:-2,depart:legs[legs.length-1].end,arrival:at,start:at,end:at,from:line.length-1,to:line.length-1})
+   }
+   const done=fixed.filter(l=>l.id>0).map(l=>l.id)
+   const pending=plan.routes[v].filter(id=>!done.includes(id))
+   const km=plan.km[v]*Math.min(1,length(prefix)/(length(line)||1))
+   return {pt,time,fixed,prefix,done,pending,km}
+ })
+ const broken=states[failed],point=broken.pt
+ if(!broken.pending.length)throw Error('This van has no undelivered parcels.')
+ const pts=[...plan.snapped,...states.map(s=>s.pt)]
+ const origin=(v:number)=>plan.snapped.length+v
+ const idx=(id:number)=>id===-1?origin(failed):id
+ let estimated=false
+ let costs:number[][]
+ const wait=()=>signal.throwIfAborted()
+ try{
+   const table=await request('table',pts,'annotations=duration',signal)
+   costs=matrix(table.durations,pts.length,60)
+ }catch(e){
+   wait()
+   if(e instanceof Error&&/unreachable|No connected/.test(e.message))throw e
+   estimated=true
+   costs=pts.map(a=>pts.map(b=>metric(a,b)*1.3*2))
+ }
+ const service=(id:number)=>id===-1?5:id===0?0:4
+ function finish(v:number,seq:number[]){
+   let t=states[v].time,prev=origin(v)
+   for(const id of [...seq,0]){
+     t+=costs[prev][idx(id)]
+     if(id>0){
+       t=Math.max(t,stops[id-1].start)
+       if(t>stops[id-1].end)return Infinity
+     }
+     t+=service(id);prev=idx(id)
+   }
+   return t
+ }
+ const seqs=states.map(s=>s.pending.slice()),transfers=states.map(()=>[] as number[])
+ const unserved:number[]=[]
+ // Insert one pickup per helper and only place rescued parcels after pickup.
+ const urgent=broken.pending.slice().sort((a,b)=>stops[a-1].end-stops[b-1].end||stops[b-1].kg-stops[a-1].kg)
+ for(const id of urgent){
+   let best=Infinity,choice:number[]|undefined,van=-1
+   for(let v=0;v<states.length;v++){
+     if(v===failed)continue
+     const old=seqs[v],regular=old.filter(x=>x>0&&!transfers[v].includes(x))
+     const baseEnd=finish(v,old)
+     const previous=old.filter(x=>x!==-1)
+     for(let j=0;j<=regular.length;j++){
+       const remaining=regular.slice(j)
+       if(weight(remaining)+weight(transfers[v])+stops[id-1].kg>cap+1e-8)continue
+       const prefix=regular.slice(0,j)
+       const withPickup=[...prefix,-1,...previous.filter(x=>!prefix.includes(x))]
+       for(let k=j+1;k<=withPickup.length;k++){
+         const test=withPickup.slice();test.splice(k,0,id)
+         const end=finish(v,test)
+         const score=end-(Number.isFinite(baseEnd)?baseEnd:0)+end*0.1
+         if(score<best){best=score;van=v;choice=test}
+       }
+     }
+   }
+   if(!choice){unserved.push(id);continue}
+   transfers[van].push(id);seqs[van]=choice
+ }
+ const active=seqs.map((_,i)=>i).filter(i=>transfers[i].length)
+ const stopsFor=(v:number)=>[origin(v),...seqs[v].map(idx),0]
+ const points=active.flatMap(v=>stopsFor(v).map(i=>pts[i]))
+ type Segment={duration:number,distance:number,steps:{geometry:{coordinates:Point[]}}[]}
+ let legs:Segment[]=[]
+ if(active.length&&!estimated){
+   try{
+     const response=await request('route',points,'steps=true&overview=false&geometries=geojson&continue_straight=false',signal)
+     legs=response.routes[0].legs
+     if(legs.length!==points.length-1)throw Error('Incomplete recovery route.')
+   }catch(e){
+     wait()
+     if(e instanceof Error&&/No connected/.test(e.message))throw e
+     estimated=true
+   }
+ }
+ wait()
+ const next=structuredClone(plan)
+ const peak=plan.routes.map(weight)
+ let cursor=0
+ for(const v of [failed,...active]){
+   const state=states[v],line=state.prefix.slice(),timeline=state.fixed.slice()
+   let t=state.time,km=state.km,prev=origin(v),load=weight(state.pending)
+   if(v!==failed){
+     // Skip the artificial connector between independent vehicle itineraries.
+     if(cursor)cursor++
+     for(const id of [...seqs[v],0]){
+       const dest=idx(id),from=line.length,depart=t,seg=legs[cursor++]
+       if(estimated){
+         line.push(pts[prev],pts[dest]);t+=costs[prev][dest];km+=metric(pts[prev],pts[dest])*1.3
+       }else{
+         t+=seg.duration/60;km+=seg.distance/1000
+         for(const step of seg.steps)for(const [lng,lat] of step.geometry.coordinates)line.push([lat,lng])
+       }
+       if(line.length===from||!Number.isFinite(t+km))throw Error('Incomplete rescue directions.')
+       const arrival=t
+       if(id===-1){load+=weight(transfers[v]);peak[v]=Math.max(peak[v],load)}
+       if(id>0){
+         t=Math.max(t,stops[id-1].start)
+         if(t>stops[id-1].end)throw Error('Road directions exceed a delivery deadline. Original plan retained.')
+         load-=stops[id-1].kg
+       }
+       if(load>cap+1e-8||load< -1e-8)throw Error('Invalid transfer load.')
+       timeline.push({id,depart,arrival,start:t,end:t+service(id),from,to:line.length-1})
+       t+=service(id);prev=dest
+     }
+   }
+   next.lines[v]=line;next.timeline[v]=timeline;next.minutes[v]=t;next.km[v]=km
+   next.routes[v]=timeline.filter(l=>l.id>0).map(l=>l.id)
+ }
+ next.missed.push(...unserved)
+ next.rescue={failed,at,point,transfers,unserved,estimated,beforeKm:plan.km.reduce((s,x)=>s+x,0),peak}
+ const all=[...next.routes.flat(),...next.missed]
+ if(all.length!==stops.length||new Set(all).size!==stops.length)throw Error('Invalid delivery count.')
+ return next
 }

@@ -237,3 +237,24 @@ button:disabled{opacity:.5;cursor:default}
  body{background:white}
 }
 
+
+.navline .accountButton,.failControls button,.accountPanel button[type=submit]{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--ink);color:white;min-height:40px;padding:9px 16px}
+.accountPanel{margin:auto;padding:26px;border:none;border-radius:22px;width:min(390px,92vw);color:var(--ink);box-shadow:var(--shadow);overflow-wrap:anywhere}
+.accountPanel::backdrop{background:#10293988}
+.accountPanel h2{font-size:23px;margin:0 0 12px}
+.accountPanel form,.accountPanel label{display:grid;gap:12px}
+.accountPanel label{gap:5px;font-weight:650}
+.accountPanel input{width:100%;border-radius:12px;padding:12px;background:var(--mist);font-size:16px}
+.accountPanel .closeAuth{position:absolute;top:15px;right:15px;padding:8px;display:flex}
+.accountPanel p,.incident p{font-size:14px;color:var(--muted);margin:0}
+.accountPanel [role=status]{color:#963e0a}
+.incident{background:#fff6ec;border:1px solid #ffddba;border-radius:16px;padding:14px;display:grid;gap:9px;margin:12px 0}
+.incident h2{margin:0;color:#86360d;font-size:16px}
+.failControls{display:flex;gap:8px}
+.failControls select{min-width:0;flex:1}
+.failControls button{background:#a83a14}
+.failControls button:hover{background:#832e10;color:white}
+.failurePin{display:grid;place-items:center;border-radius:50%;background:#b82522;color:white;font:bold 22px system-ui;border:3px solid white;box-shadow:0 0 0 6px #c436353b}
+@media(max-width:600px){.accountButton span{display:none}.navline .accountButton{padding:8px;min-height:35px}}
+@media(max-width:350px){.navline .wordmark{font-size:0;gap:0}}
+

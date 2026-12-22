@@ -49,3 +49,37 @@ const failed=await route(sample.slice(0,2),1,1,'Rebalance',new AbortController()
 assert.equal(failed.missed.length,2)
 assert.equal(failed.lines.length,0)
 console.log('Rebalance, service, waiting and infeasible trip checks passed')
+
+import {recover} from '../lib/roads.ts'
+import {readFileSync} from 'node:fs'
+const snapshot=JSON.parse(readFileSync('public/sample-roads.json','utf8')).plan
+const rescue=(stops=sample,at=14)=>recover(snapshot,stops,65,0,at,new AbortController().signal)
+globalThis.fetch=async()=>{throw new TypeError('Offline')}
+const restored=await rescue()
+assert.deepEqual(restored.routes[0],[2])
+assert.deepEqual(restored.timeline[0][0],snapshot.timeline[0][0])
+assert.equal(restored.rescue.estimated,true)
+assert.deepEqual(restored.rescue.transfers.flat().sort(),[1,3])
+assert.equal(new Set(restored.routes.flat()).size,9)
+assert.equal(restored.routes.flat().length,9)
+assert.equal(snapshot.rescue,undefined)
+for(const [i,ids] of restored.rescue.transfers.entries()){
+  const events=restored.timeline[i].map(l=>l.id)
+  for(const id of ids)assert(events.includes(-1)&&events.indexOf(-1)<events.indexOf(id))
+  assert(restored.rescue.peak[i]<=65)
+}
+const tight=await rescue(sample.map((s,i)=>i===0?{...s,end:14}:s))
+assert(tight.missed.includes(1))
+await assert.rejects(rescue(sample,500),/no undelivered/)
+globalThis.fetch=async url=>{
+ const coords=new URL(url).pathname.split('/').at(-1).split(';').map(p=>p.split(',').map(Number))
+ const durations=coords.map((_,i)=>coords.map((_,j)=>i===j?0:60))
+ const legs=coords.slice(1).map((p,i)=>({duration:60,distance:500,steps:[{geometry:{coordinates:[coords[i],p]}}]}))
+ return {ok:true,json:async()=>({code:'Ok',durations,routes:[{legs}]})}
+}
+const online=await rescue(sample,snapshot.timeline[0][0].start+1)
+assert.equal(online.rescue.estimated,false)
+assert.deepEqual(online.routes[0],[])
+assert.equal(online.rescue.transfers.flat().length,3)
+assert.equal(online.missed.length,0)
+console.log('Mid-trip transfers, load limits, interrupted service and missed deadlines passed')

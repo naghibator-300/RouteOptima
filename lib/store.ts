@@ -1,12 +1,8 @@
-import {createClient} from '@supabase/supabase-js'
+import {client} from './cloud'
 import type solve from './solver.cjs'
 
 export type Result=ReturnType<typeof solve> & {name:string,ms:number}
 export type Run={id:number,settings:number[],data:number[][],runs:Result[],selected:string}
-const url=process.env.NEXT_PUBLIC_SUPABASE_URL
-const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-const client=url && key ? createClient(url,key):null
-export const storageName=client?'Supabase · anonymous session':'IndexedDB · this browser'
 async function local(){
   return new Promise<IDBDatabase>((resolve,reject)=>{
     const req=indexedDB.open('RouteOptima',1)
@@ -15,20 +11,14 @@ async function local(){
     req.onerror=()=>reject(req.error)
   })
 }
-export async function historyOf(run?:Run):Promise<Run[]>{
-  if(client){
-    const {data,error}=await client.auth.getSession()
-    if(error) throw error
-    if(!data.session){
-      if(!run)return []
-      const auth=await client.auth.signInAnonymously()
-      if(auth.error)throw auth.error
-    }
+export async function historyOf(run?:Run,owner?:string):Promise<Run[]>{
+  if(owner){
+    if(!client)throw Error('Cloud unavailable')
     if(run){
-      const insert=await client.from('experiments').insert({payload:run})
+      const insert=await client.from('experiments').insert({payload:run,owner_id:owner})
       if(insert.error)throw insert.error
     }
-    const rows=await client.from('experiments').select('payload').order('created_at',{ascending:false}).limit(100)
+    const rows=await client.from('experiments').select('payload').eq('owner_id',owner).order('created_at',{ascending:false}).limit(100)
     if(rows.error)throw rows.error
     return rows.data.map(row=>row.payload as Run)
   }

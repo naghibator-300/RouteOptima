@@ -19,11 +19,18 @@ Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [on
 - Local storage keeps current stops and depot. IndexedDB RouteOptimaDispatch/plans stores named snapshots keyed by time including options, orders, directions and timings. Settings restores or deletes them. The lab uses a separate runs database. Data belong to the browser profile. Clearing site storage removes them. JSON export is a portable record. Avoid private addresses.
 - Use Node 22.18+ or 24. Run npm install, npm run dev, then open http://localhost:3000. Verify with npm run typecheck, npm test, npm run study and npm run build. The research scripts require no installed dependencies. For the browser checks after building, install Google Chrome and Playwright 1.56.1 locally, then run node scripts/browser.mjs. These tests isolate the UI by substituting blank map tiles and deliberately disconnecting live road services. Use the repository root and Next.js preset on Vercel. For sustained use configure NEXT_PUBLIC_OSRM_URL with a dedicated HTTPS server supporting CORS, driving, table distances and durations. Ensure tile and geocoding capacity before public rollout.
 
-## Optional cloud storage for lab runs
+## Mid-trip breakdown
 
-IndexedDB works without credentials. Optional hosted PostgreSQL setup:
-1. In a new Supabase project run schema.sql once. Enable anonymous sign-ins in Auth.
-2. Copy .env.example to .env.local and supply the project URL and publishable key. Add the same two variables in Vercel before deployment. Never put a service role key in client variables.
-3. Restart or redeploy. Save a run and check the history after reload. Verify a different browser profile cannot see it. Each anonymous identity is tied to its session. Clearing browser data can lose access. Local records do not automatically migrate.
-4. Use synthetic data in demos. Before public signups add abuse controls, retention policies and persistent accounts.
+Run Optimize routes, open Routes and move the replay to 08:14. Select Van 1 and press Break down now. Check the red pickup marker, new assignments and delivery schedule, then resume Play. Save the revised plan to keep the incident. Optimize again to start fresh.
+
+The dispatcher reports one incident per simulation. Positions follow the simulated timeline. Completed deliveries stay fixed and a healthy van finishes any service in progress. For each outstanding parcel in deadline order, the solver tests collection and delivery positions on each working route, checking capacity at pickup and service-start windows. It minimizes added time with a small penalty for late completion. Each helper collects once and spends five minutes transferring parcels. Unassigned stops require manual help. This heuristic cannot guarantee a globally optimal assignment. There is no live vehicle telemetry or driver messaging.
+
+OSRM supplies travel times and road geometry. If unreachable, dashed recovery routes use approximate distance (straight line times 1.3) and, when the time matrix is unavailable, 30 km/h. Verify estimates before dispatch.
+
+## Supabase accounts and storage
+
+1. Apply [schema.sql](schema.sql) in a dedicated Supabase project. Enable email and password signups, set the site URL to the production origin and allow confirmation redirects there.
+2. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY locally and on Vercel, then rebuild. Never expose a service role or secret key.
+3. Use Log in → Register, confirm email if required, then save a plan and a lab run. Verify both from a second browser signed into the same account. Check isolation with a different account. Row-level policies restrict reads, inserts and deletes by owner.
+4. Guest records stay in IndexedDB. Current stop and depot drafts remain browser-local, keyed by identity. Switching accounts resets the workspace. Named plans and lab runs saved while signed in use Supabase and show the latest 100. Clear browser data on shared machines. Use synthetic locations for demos.
 
