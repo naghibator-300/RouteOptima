@@ -93,7 +93,7 @@ export function progress(line:Point[],leg:Leg,t:number){
  }
  return {pt:line[leg.to],cut:leg.to+1}
 }
-export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at:number,signal:AbortSignal,fleet=plan.routes.length){
+export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at:number,signal:AbortSignal,fleet=plan.routes.length,live?:{done:number,pt:Point}[]){
  if(plan.rescue||!Number.isFinite(at)||at<0||!plan.timeline[failed])throw Error('Choose an active van.')
  // Idle fleet vehicles can leave the depot to collect stranded parcels.
  const dispatched=plan.routes.length
@@ -108,6 +108,15 @@ export async function recover(plan:Plan,stops:Stop[],cap:number,failed:number,at
  const weight=(ids:number[])=>ids.reduce((s,id)=>s+stops[id-1].kg,0)
  const states=plan.timeline.map((legs,v)=>{
    const line=plan.lines[v],current=legs.find(l=>l.end>at)
+   if(live){
+     const {done:count,pt}=live[v]
+     const done=plan.routes[v].slice(0,count),pending=plan.routes[v].slice(count)
+     const fixed=legs.slice(0,count)
+     const prefix=line.slice(0,count?fixed[count-1].to+1:1)
+     prefix.push(pt)
+     const km=plan.km[v]*Math.min(1,length(prefix)/(length(line)||1))
+     return {pt,time:at,fixed,prefix,done,pending,km}
+   }
    const fixed=legs.filter(l=>l.end<=at)
    let pt=plan.snapped[0],time=at,prefix=line.slice()
    if(current){

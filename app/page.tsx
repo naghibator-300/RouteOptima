@@ -1,5 +1,6 @@
 'use client'
 import {useAuth} from './Account'
+import {launch} from '../lib/fleet'
 import AddressSearch from './AddressSearch'
 import Impact,{archive,type Snapshot} from './Impact'
 import Nav from './Nav'
@@ -187,6 +188,15 @@ export default function Dashboard(){
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
  {cached&&<small>{cached}</small>}
+ {!plan.rescue&&plan.routes.length>0&&<button className="launch" disabled={rescuing||busy} onClick={async()=>{
+   if(!user){report('Log in first, then optimize your route to dispatch.');return}
+   if(!confirm('Start a live dispatch now? Use public stops only. Assigned drivers will see their delivery locations.'))return
+   loading(true)
+   try{
+     await launch({id:Date.now(),name:'Dispatch',plan,opts,base,baseName,stops})
+     location.assign('/fleet')
+   }catch(e){loading(false);report(e instanceof Error?e.message:'Could not dispatch')}
+ }}><Truck size={17}/>Start live dispatch</button>}
  <Impact demo={isDemo(opts.fleet)} focus={focus} onFocus={setFocus} cloud={!!user} rescuing={rescuing} fail={fail} plan={plan} opts={opts} stops={stops} time={elapsed} playing={playing} play={play} seek={seek} replan={run} save={name=>persist({id:Date.now(),name,base,baseName,stops,plan,opts})}/>
  <p role="status">{dbStatus}</p>
  {plan.routes.map((trip,i)=><button key={i} className={'trip '+(focus===i?'active':'')} style={{borderLeftColor:palette[i]}} onClick={()=>setFocus(i===focus?-1:i)}>

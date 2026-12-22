@@ -46,3 +46,14 @@ OSRM supplies travel times and road geometry. If unreachable, dashed recovery ro
 3. Use Log in → Register, confirm email if required, then save a plan and a lab run. Verify both from a second browser signed into the same account. Check isolation with a different account. Row-level policies restrict reads, inserts and deletes by owner.
 4. Guest records stay in IndexedDB. Current stop and depot drafts remain browser-local, keyed by identity. Switching accounts resets the workspace. Named plans and lab runs saved while signed in use Supabase and show the latest 100. Clear browser data on shared machines. Use synthetic locations for demos.
 
+
+## Fleet and field trial
+
+For a new install, apply fleet.sql once after schema.sql. Log in, optimize and start live dispatch. The dispatch start replaces the simulated 08:00 departure for live delivery windows. Only one dispatch per owner runs at a time. Each dispatched van has a single-use private code valid for 24 hours. Give it only to the intended driver. Drivers sign in, choose Fleet → Driver, paste the code and confirm deliveries in order. Each account can join one van per dispatch. If a code is compromised, end the dispatch.
+
+Keep Fleet open and online on the dispatcher's device. Every five seconds the page checks for changes. GPS is optional and sent once per Share position tap. Without it the last confirmed task or depot represents that van. End dispatch removes live data. Use public locations, test accounts and consent for location sharing. Maps, routing and external directions involve third parties.
+
+For a two-device test, join two different vans with separate accounts. Complete one stop on the first device. Share a position in Chișinău while stationary and report a breakdown. The open dispatcher page uses confirmed counts and elapsed minutes, checks capacity and deadlines, and inserts a pickup task for each helper. Revision checks protect concurrent deliveries. Review estimates, unconnected vans and unassigned stops before relying on the plan. Only one breakdown is supported. Test a second tap on an already completed task and confirm it cannot advance the next one.
+
+For a field study, record the usual order and an optimized order with matching stops, service conditions, fleet and comparable loads. Record depot-to-depot odometer readings and fuel logs on both dates. Enter totals in Fleet → Field study, note traffic or other differences, and export each pair. Repeat with reversed trial order where possible and report increases as well as decreases. Keep original source records privately. Fuel cost comparisons use one common price. CO₂ is estimated from fuel consumption. No measured company savings are claimed by this repository.
+

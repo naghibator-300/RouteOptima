@@ -96,6 +96,19 @@ try{
    await page.getByText('Run saved.').waitFor()
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.deepEqual(errors,[])
+   await page.goto(origin+'/fleet',{waitUntil:'networkidle'})
+   await button('Driver').click()
+   await page.getByText('Join your van').waitFor()
+   await button('Field study').click()
+   for(const [name,value] of Object.entries({name:'Synthetic test',stops:'9',price:'24',usualdate:'2026-10-01',optimizeddate:'2026-10-02',usualkm:'100',optimizedkm:'80',usuallitres:'10',optimizedlitres:'8',source:'Test only'})){
+     await page.locator('.studyGrid [name="'+name+'"]').fill(value)
+   }
+   await page.locator('.studyGrid input[type=checkbox]').check()
+   await button('Compare runs').click()
+   await page.getByText('20.0% distance reduction').waitFor()
+   await page.getByText(/48.00 MDL/).waitFor()
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   assert.deepEqual(errors,[])
    console.log('Browser checks passed at '+width+'px')
    await page.close()
  }

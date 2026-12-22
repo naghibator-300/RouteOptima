@@ -261,3 +261,41 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:600px){.accountButton span{display:none}.navline .accountButton{padding:8px;min-height:35px}}
 @media(max-width:350px){.navline .wordmark{font-size:0;gap:0}}
 
+
+.operations{max-width:1100px;overflow-wrap:anywhere}
+.opsHead,.modes,.modes button,.joinVan,.launch,.studyGrid .check{display:flex;gap:9px;align-items:center}
+.opsHead{justify-content:space-between;flex-wrap:wrap;margin:8px 0}
+.operations h1{font-size:27px;line-height:1.2}
+.operations h2{font-size:18px}
+.operations article,.operations details{border:1px solid var(--line);border-radius:20px;box-shadow:0 3px 15px #23425108;margin:10px 0}
+.operations p{font-size:14px;line-height:1.55}
+.operations a{color:#006d90;font-weight:700}
+.operations button,.operations input,.operations select{min-height:42px}
+.modes{margin:20px 0;background:white;border-radius:26px;padding:5px;width:fit-content;gap:3px}
+.modes button{border:none;justify-content:center}
+.modes [aria-pressed=true],.operations .launch,.dispatch .launch{background:var(--ink);color:white}
+.launch{justify-content:center;width:100%;padding:12px;margin:10px 0}
+.operations .danger{color:#a72e16}
+.opsNote{border-radius:14px;padding:13px;background:#fff2d9;color:#793611}
+.fleetMap{position:relative;height:clamp(280px,40vh,480px);border-radius:22px;overflow:hidden}
+.vanGrid,.studyGrid,.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.vanGrid progress{width:100%;accent-color:#008775}
+.vanGrid code{display:block;user-select:all;margin-bottom:12px}
+.joinVan input{flex:1;min-width:0}
+.studyGrid form,.studyGrid fieldset{display:grid;gap:12px}
+.studyGrid fieldset{border:1px solid var(--line);border-radius:14px;min-width:0}
+.studyGrid legend{font-weight:700}
+.studyGrid label,.studyGrid input,.studyGrid select{min-width:0;width:100%}
+.studyGrid .check input{width:18px;flex:none}
+.pair{grid-template-columns:1fr 1fr}
+.trialResult strong{color:#007769;font-size:22px}
+.operations summary{font-weight:700}
+@media(max-width:650px){
+ .operations{padding:15px 12px}
+ .operations h1{font-size:23px}
+ .modes{width:100%;gap:1px}
+ .modes button{padding:8px 4px;font-size:13px;flex:1;white-space:nowrap;gap:4px}
+ .studyGrid{grid-template-columns:1fr}
+}
+@media(max-width:440px){.navline .wordmark{font-size:0;gap:0}.modes svg{display:none}}
+

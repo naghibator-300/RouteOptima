@@ -3,8 +3,8 @@ import L from 'leaflet'
 import {useEffect,useRef,useState} from 'react'
 import {progress,depot,palette,type Point,type Plan,type Stop} from '../lib/roads'
 
-type Props={elapsed:number,base:Point,center:number,stops:Stop[],plan:Plan|null,focus:number,adding:boolean,onAdd:(pt:Point)=>void}
-export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onAdd}:Props){
+type Props={live?:Point[],elapsed:number,base:Point,center:number,stops:Stop[],plan:Plan|null,focus:number,adding:boolean,onAdd:(pt:Point)=>void}
+export default function CityMap({live,elapsed,base,center,stops,plan,focus,adding,onAdd}:Props){
   const el=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null)
   const [failed,setFailed]=useState(false)
   useEffect(()=>{
@@ -47,7 +47,7 @@ export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onA
       L.marker(pt,{icon,title:label,opacity:i&&focus>=0&&van!==focus?.5:1}).bindTooltip(tip).addTo(layer)
     })
     const bounds=L.latLngBounds(focus>=0&&plan?plan.lines[focus]:[...pins,...(plan?.lines.flat()??[])])
-    const fit=()=>m.fitBounds(bounds,{paddingTopLeft:[m.getSize().x>820?433:25,65],paddingBottomRight:[50,35],maxZoom:15,animate:false})
+    const fit=()=>m.fitBounds(bounds,{paddingTopLeft:[!live&&m.getSize().x>820?433:25,65],paddingBottomRight:[50,35],maxZoom:15,animate:false})
     fit()
     m.on('resize',fit)
     return ()=>{m.off('resize',fit);layer.remove()}
@@ -65,12 +65,16 @@ export default function CityMap({elapsed,base,center,stops,plan,focus,adding,onA
   useEffect(()=>{
     if(!plan)return
     moving.current.forEach((marker,i)=>{
+      if(live?.[i]){
+        marker.setLatLng(live[i]).setOpacity(plan.rescue?.failed===i?0:1)
+        return
+      }
       const leg=plan.timeline[i].find(l=>elapsed<l.end)
       marker.setOpacity(!leg||elapsed===0?0:focus<0||focus===i?1:0.25)
       if(!leg)return
       marker.setLatLng(progress(plan.lines[i],leg,elapsed).pt)
     })
-  },[elapsed,plan,focus])
+  },[elapsed,plan,focus,live])
   return <div className={'mapbox '+(adding?'placing':'')}><div ref={el} className="tiles"/>
     {failed&&<div className="warning">Some map tiles failed to load. Check connectivity and reload.</div>}</div>
 }
