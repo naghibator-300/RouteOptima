@@ -145,3 +145,25 @@ button:disabled{opacity:.5;cursor:default}
 .depotbox small{font-size:12px}
 .depotbox button{font-size:13px;padding:7px 10px}
 
+
+.lookup{margin:0 0 12px}
+.lookup form,.hit>div,.undo,.stoprow{display:flex;gap:6px;align-items:center}
+.lookup input{flex:1;width:0;min-width:0;border:0;border-radius:14px;background:var(--mist);font-size:16px;padding:11px}
+.lookup form button,.hit button:first-child{background:var(--aqua)}
+.lookup button,.undo button{font-size:13px;padding:8px 11px;gap:5px}
+.lookup small{display:block;margin-top:5px;font-size:11px}
+.hit{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hit b{font-size:15px;letter-spacing:0}
+.hit>div{margin-top:8px}
+.hit button{flex:1;white-space:nowrap;background:#e7f5fa}
+.undo{justify-content:space-between;background:#edf8fc;padding:3px 10px;border-radius:14px;margin:8px 0}
+.stoprow{align-items:flex-start;border-bottom:1px solid var(--line)}
+.stoprow details{flex:1;min-width:0;border:0}
+.stoprow summary>*{flex-shrink:0}
+.stoprow .stopname{overflow-wrap:anywhere;min-width:0;flex-shrink:1}
+.dispatch .deleteStop{color:#ac2632;background:#fff0f1;min-width:40px;padding:0;margin-top:7px}
+.dispatch .deleteStop:hover{background:#ffdbde}
+.depotbox>div{min-width:0;overflow-wrap:anywhere}
+.depotbox button{flex-shrink:0}
+@media(max-width:480px){.lookup input::placeholder{font-size:13px}.hit button{padding:6px}.lookup form button{padding:7px}.stoprow summary{gap:5px}}
+

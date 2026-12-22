@@ -1,4 +1,5 @@
 'use client'
+import AddressSearch from './AddressSearch'
 import Nav from './Nav'
 import dynamic from 'next/dynamic'
 import {useEffect,useRef,useState} from 'react'
@@ -27,20 +28,31 @@ export default function Dashboard(){
  const [adding,add]=useState(false),[panel,view]=useState('Stops')
  const [busy,loading]=useState(false),[error,report]=useState('')
  const [compact,collapse]=useState(false),[query,search]=useState(''),[center,recenter]=useState(0)
+ const scroller=useRef<HTMLDivElement>(null)
+ const [baseName,setBaseName]=useState('')
+ const [removed,remember]=useState<{stop:Stop,index:number}|null>(null)
  const [base,setBase]=useState<Point>(depot),[moving,move]=useState(false)
  useEffect(()=>{
-   try{const saved=JSON.parse(localStorage.getItem(depotKey)||'null');if(inCity(saved))setBase(saved)}catch{}
+   try{const saved=JSON.parse(localStorage.getItem(depotKey)||'null');if(inCity(saved))setBase(saved);else if(inCity(saved?.pt)){setBase(saved.pt);setBaseName(typeof saved.name==="string"?saved.name:"")}}catch{}
  },[])
- function relocate(pt:Point){
-   reset();setBase(pt);collapse(false)
-   try{localStorage.setItem(depotKey,JSON.stringify(pt))}catch{report('Depot updated for this session only.')}
+ function relocate(pt:Point,name=""){
+   reset();setBaseName(name);setBase(pt);collapse(false)
+   try{localStorage.setItem(depotKey,JSON.stringify({pt,name}))}catch{report('Depot updated for this session only.')}
  }
  const job=useRef<AbortController|null>(null)
  useEffect(()=>()=>job.current?.abort(),[])
  function reset(){
    job.current?.abort();setPlan(null);setFocus(-1);report('');loading(false);add(false);move(false)
  }
- function change(next:Stop[]){reset();setStops(next);view('Stops');collapse(false);search('')}
+ function change(next:Stop[]){reset();remember(null);setStops(next);view('Stops');collapse(false);search('')}
+ function chooseAddress(pt:Point,name:string,isDepot:boolean){
+   if(!inCity(pt))return report('Choose an address in Chișinău.')
+   if(isDepot){relocate(pt,name);view('Settings')}
+   else if(stops.length<40){
+     change([...stops,{pt,name,kg:10,start:0,end:240}])
+     requestAnimationFrame(()=>scroller.current?.scrollTo({top:scroller.current.scrollHeight}))
+   }
+ }
  function pin(pt:Point){
    if(!inCity(pt))return report('Select a location in the Chișinău area.')
    if(moving)return relocate(pt)
@@ -61,7 +73,7 @@ export default function Dashboard(){
  }
  function download(){
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([JSON.stringify({depot:base,stops,opts,plan},null,2)],{type:'application/json'}))
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({depot:base,depotName:baseName,stops,opts,plan},null,2)],{type:'application/json'}))
    a.download='chisinau-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
  const km=plan?sum(plan.km):0,litres=km*opts.rate/100
@@ -89,15 +101,17 @@ export default function Dashboard(){
  <button disabled={incomplete} onClick={download} aria-label="Export plan" title="Export plan"><Download/></button></div>
  {plan&&<div className="totals">{stats.map(({label,icon:Icon,value,unit,sub})=><div key={label} title={sub}><span><Icon size={14}/>{label}</span><strong>{value} {unit}</strong></div>)}</div>}
  <div className="tabs">{['Stops','Routes','Settings'].map((s,i)=><button key={s} className={panel===s?'tabon':''} onClick={()=>{view(s);collapse(false)}}>{i===0?<MapPin/>:i===1?<Truck/>:<SlidersHorizontal/>}{s}</button>)}</div>
- <div className="scroll">
+ <div className="scroll" key={panel} ref={scroller}>
+ {panel!=='Routes'&&<AddressSearch full={stops.length>=40} onPick={chooseAddress}/>}
+ {panel==='Stops'&&removed&&<div className="undo" role="status">Stop removed<button onClick={()=>{const next=stops.slice();next.splice(removed.index,0,removed.stop);change(next)}}>Undo</button></div>}
  {panel==='Stops'&&<>
  <div className="summary"><strong>{stops.length} deliveries</strong><small>{opts.fleet} vans · {Number.isFinite(opts.capacity)?opts.capacity:"—"} kg each</small></div>
- <label className="searchbox"><Search size={18}/><input type="search" placeholder="Find a stop" aria-label="Filter stops by name" value={query} onChange={e=>search(e.target.value)}/></label>
+ <label className="searchbox"><Search size={18}/><input type="search" placeholder="Filter existing stops" aria-label="Filter stops by name" value={query} onChange={e=>search(e.target.value)}/></label>
  {!stops.some(s=>s.name.toLowerCase().includes(query.trim().toLowerCase()))&&<p>{stops.length?'No matching stops.':'Choose Add stop to drop a pin.'}</p>}
- {stops.map((s,i)=>s.name.toLowerCase().includes(query.trim().toLowerCase())&&<details key={s.name+i}><summary><span className="num">{i+1}</span>{s.name}<small>{Number.isFinite(s.kg)?s.kg:"—"} kg</small><ChevronRight/></summary>
+ {stops.map((s,i)=>s.name.toLowerCase().includes(query.trim().toLowerCase())&&<div className="stoprow" key={s.name+i}><details><summary><span className="num">{i+1}</span><span className="stopname">{s.name}</span><small>{Number.isFinite(s.kg)?s.kg:"—"} kg</small><ChevronRight/></summary>
  <p>{s.pt.map(n=>n.toFixed(5)).join(', ')} · minutes after 08:00</p>
  <div className="edits">{(['kg','start','end'] as const).map(k=><label key={k}>{k}<Numeric value={s[k]} update={v=>{reset();setStops(stops.map((o,j)=>i===j?{...o,[k]:v}:o))}}/></label>)}</div>
- <button className="remove" onClick={()=>change(stops.filter((_,j)=>j!==i))}><Trash2/> Remove stop</button></details>)}
+ </details><button className="deleteStop" title="Remove stop" aria-label={'Remove stop '+(i+1)+' '+s.name} onClick={()=>{change(stops.filter((_,j)=>j!==i));remember({stop:s,index:i});scroller.current?.scrollTo({top:0})}}><Trash2 size={18}/></button></div>)}
  </>}
  {panel==='Routes'&&(plan?<>
  <div className="summary"><strong>{opts.method} · {plan.routes.length} vans</strong><button onClick={()=>setFocus(-1)}>Show all</button></div>
@@ -108,7 +122,7 @@ export default function Dashboard(){
  D → {trip.join(' → ')} → D</button>)}
  </>:<p>Optimize routes to see van assignments and driving times.</p>)}
  {panel==='Settings'&&<div className="settings">
- <div className="depotbox"><div><h2>Central depot</h2><small>{base.map(v=>v.toFixed(5)).join(', ')}</small></div>
+ <div className="depotbox"><div><h2>Central depot</h2>{baseName&&<div>{baseName}</div>}<small>{base.map(v=>v.toFixed(5)).join(', ')}</small></div>
  <button disabled={busy} onClick={()=>{report('');add(false);move(!moving);collapse(!moving)}}><MapPin size={16}/>{moving?'Cancel':'Move depot'}</button></div>
  <h2>Fleet & costs</h2>
  <label>Vehicles<select value={opts.fleet} onChange={e=>{reset();setOpts({...opts,fleet:+e.target.value})}}>{palette.map((_,i)=><option key={i}>{i+1}</option>)}</select></label>
