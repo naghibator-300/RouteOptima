@@ -1,4 +1,6 @@
 'use client'
+import ImportStops from './ImportStops'
+import {inCity} from '../lib/manifest'
 import {useAuth} from './Account'
 import {launch} from '../lib/fleet'
 import AddressSearch from './AddressSearch'
@@ -21,9 +23,6 @@ function Numeric({value,update}:{value:number,update:(v:number)=>void}){
      setDraft(raw)
      update(/\d/.test(raw)?Number(raw.replace(',','.')):NaN)
    }}/>
-}
-function inCity(pt:Point){
- return Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)&&pt[0]>=46.9&&pt[0]<=47.15&&pt[1]>=28.65&&pt[1]<=29.04
 }
 export default function Dashboard(){
  const user=useAuth(),suffix=user?'.'+user.id:''
@@ -177,6 +176,7 @@ export default function Dashboard(){
  {panel!=='Routes'&&<AddressSearch full={stops.length>=40} onPick={chooseAddress}/>}
  {panel==='Stops'&&removed&&<div className="undo" role="status">{removed.items.length===1?'Stop removed':'Cleared '+removed.items.length+' stops'}<button onClick={()=>{const next=stops.slice();next.splice(removed.index,0,...removed.items);change(next)}}>Undo</button></div>}
  {panel==='Stops'&&<>
+ <ImportStops stops={stops} change={next=>{change(next);recenter(center+1)}}/>
  {storageWarning&&<p className="alert" role="alert">{storageWarning}</p>}
  <div className="summary"><div><strong>{stops.length} {stops.length===1?'delivery':'deliveries'}</strong><small>{opts.fleet} vans · {Number.isFinite(opts.capacity)?opts.capacity:"—"} kg each</small></div>
  <button className="clearAll" disabled={!stops.length} onClick={()=>{

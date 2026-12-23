@@ -2,16 +2,24 @@
 
 [Planner](https://route-optima-lac.vercel.app/) · [Research lab](https://route-optima-lac.vercel.app/lab) · [Evidence](RESEARCH.md) · [AI disclosure](AI.md)
 
-For dispatchers testing how to deliver a set of parcels within time and weight limits. SDGs 11, 12 and 13. Prototype for school project 15. All financial and tailpipe figures are model estimates.
+For dispatchers testing how to deliver a set of parcels within time and weight limits. SDGs 11, 12 and 13. Infomatrix software development prototype. All financial and tailpipe figures are model estimates.
 
 ## Try it
-Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [one-page visual annex](docs/RouteOptima-Annex.pdf). The abstract is a draft with space for student and school details.
+Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [three-page visual annex](docs/RouteOptima-Annex.pdf).
 
 1. Start with the nine sample pins. Reset restores them and replaces current work. Export or save before resetting.
 2. Choose Optimize routes. Inspect the greedy comparison, play the simulation, drag the time slider, and open delivery times. Use the Routes tab to focus a van.
 3. Save this plan before testing one fewer van. Nine sample packages total 165 kg, so two vans of 65 kg cannot carry the whole load. Compare missing deliveries. Restore the earlier plan in Settings.
 4. For another scenario, search for a public address such as Ștefan cel Mare 83 and verify locality and building number. Choose a stop or depot. Pin placement is also available. Change weight and service-start windows in minutes after 08:00. The configured fleet shares capacity and consumption.
 5. In Research lab, change the benchmark comparison, download the raw trials and test a new layout. Lab CSV has five columns without headers: x km east, y km north, kg, earliest and latest minutes. See [example](public/demo.csv). The road planner uses geographic coordinates, separately from these synthetic cases.
+
+## Import a public manifest
+
+Open Stops → Import stops from CSV. Download [planner.csv](public/planner.csv). The six required headings are name, lat, lon, kg, start, end. Give each public stop a short label. Quote fields with commas. Use decimal degrees, positive kilograms and either local HH:MM or integer minutes from 08:00 through 23:59. Up to 40 rows and 64 KB. Review the count and weight. Append or confirm replacement. A rejected file leaves existing stops untouched. Export before replacing. Optimization sends coordinates to OSRM. This input is separate from the driver export and the lab format.
+
+## Study package
+
+[Paper](docs/RouteOptima-Paper.pdf) · [Plan](docs/RouteOptima-Plan.pdf) · [Reproduction and cost model](RESEARCH.md). The classroom records with names are kept outside the public application. The cached road example preserves the earlier solver output for replay and does not measure the revised solver.
 
 ## Driver demo
 
@@ -27,15 +35,15 @@ The [driver CSV](public/driver-demo.csv) contains the original 08:00 dispatch, b
 
 ## Architecture
 - Next.js App Router and TypeScript. Leaflet displays streets and playback. Photon searches through /api/address. OSRM Table supplies directed costs for all methods. OSRM Route supplies timed directions for the selected plan. /api/demo serves a dated OSRM snapshot for the unchanged nine-stop example using Rebalance, three 65 kg vans and the default depot. Adjusting inputs requests fresh directions. Live requests require network access and may be rate-limited. The lab needs no road API after loading.
-- lib/solver.cjs is shared between the site and Node evaluation scripts. lib/roads.ts checks service times again after directions return. Replay interpolates distance along each leg at constant speed and pauses during waiting and service. No live tracking.
+- lib/solver.cjs is shared between the site and Node evaluation scripts. lib/roads.ts checks service times again after directions return. Replay interpolates distance along each leg at constant speed and pauses during waiting and service. The planner simulates positions. Fleet can use driver updates.
 - Local storage keeps current stops and depot. IndexedDB RouteOptimaDispatch/plans stores named snapshots keyed by time including options, orders, directions and timings. Settings restores or deletes them. The lab uses a separate runs database. Data belong to the browser profile. Clearing site storage removes them. JSON export is a portable record. Avoid private addresses.
-- Use Node 22.18+ or 24. Run npm install, npm run dev, then open http://localhost:3000. Verify with npm run typecheck, npm test, npm run study and npm run build. The research scripts require no installed dependencies. For the browser checks after building, install Google Chrome and Playwright 1.56.1 locally, then run node scripts/browser.mjs. These tests isolate the UI by substituting blank map tiles and deliberately disconnecting live road services. Use the repository root and Next.js preset on Vercel. For sustained use configure NEXT_PUBLIC_OSRM_URL with a dedicated HTTPS server supporting CORS, driving, table distances and durations. Ensure tile and geocoding capacity before public rollout.
+- Use Node 22.18+ or 24. Run npm install, npm run dev, then open http://localhost:3000. Verify with npm run typecheck, npm test, npm run study and npm run build. The main synthetic study uses Node. The separate Solomon reference requires Python and OR-Tools. For the browser checks after building, install Google Chrome and Playwright 1.56.1 locally, then run node scripts/browser.mjs. These tests isolate the UI by substituting blank map tiles and deliberately disconnecting live road services. Use the repository root and Next.js preset on Vercel. For sustained use configure NEXT_PUBLIC_OSRM_URL with a dedicated HTTPS server supporting CORS, driving, table distances and durations. Ensure tile and geocoding capacity before public rollout.
 
 ## Mid-trip breakdown
 
 Run Optimize routes, open Routes and move the replay to 08:14. Select Van 1 and press Break down now. Check the red pickup marker, new assignments and delivery schedule, then resume Play. Save the revised plan to keep the incident. Optimize again to start fresh.
 
-The dispatcher reports one incident per simulation. Positions follow the simulated timeline. Completed deliveries stay fixed and a healthy van finishes any service in progress. For each outstanding parcel in deadline order, the solver tests collection and delivery positions on each working route, checking capacity at pickup and service-start windows. It minimizes added time with a small penalty for late completion. Each helper collects once and spends five minutes transferring parcels. Unassigned stops require manual help. This heuristic cannot guarantee a globally optimal assignment. There is no live vehicle telemetry or driver messaging.
+The dispatcher reports one incident per simulation. Positions follow the simulated timeline. Completed deliveries stay fixed and a healthy van finishes any service in progress. For each outstanding parcel in deadline order, the solver tests collection and delivery positions on each working route, checking capacity at pickup and service-start windows. It minimizes added time with a small penalty for late completion. Each helper collects once and spends five minutes transferring parcels. Unassigned stops require manual help. This heuristic cannot guarantee a globally optimal assignment. Fleet mode separately supports driver reports and optional location updates.
 
 OSRM supplies travel times and road geometry. If unreachable, dashed recovery routes use approximate distance (straight line times 1.3) and, when the time matrix is unavailable, 30 km/h. Verify estimates before dispatch.
 

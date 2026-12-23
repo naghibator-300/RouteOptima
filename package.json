@@ -1,8 +1,29 @@
 {
-  "name":"routeoptima","private":true,"version":"0.3.0",
-  "scripts":{"dev":"node scripts/publish-docs.cjs && next dev","build":"node scripts/publish-docs.cjs && next build","start":"next start","test":"node --experimental-strip-types scripts/roads.mjs && node scripts/check.cjs","study":"node scripts/study.cjs --verify","typecheck":"tsc --noEmit"},
-  "dependencies":{"leaflet":"^1.9.4","lucide-react":"^0.468.0","next":"^16.0.0","react":"^19.2.0","react-dom":"^19.2.0","@supabase/supabase-js":"^2.57.0"},
-  "devDependencies":{"@types/leaflet":"^1.9.15","typescript":"^5.9.0","@types/node":"^22","@types/react":"^19","@types/react-dom":"^19"}
+  "name": "routeoptima",
+  "private": true,
+  "version": "0.3.0",
+  "scripts": {
+    "dev": "node scripts/publish-docs.cjs && next dev",
+    "build": "node scripts/publish-docs.cjs && next build",
+    "start": "next start",
+    "test": "node --experimental-strip-types scripts/manifest.mjs && node --experimental-strip-types scripts/roads.mjs && node scripts/check.cjs",
+    "study": "node scripts/study.cjs --verify && node scripts/economics.cjs --verify",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "csv-parse": "^6.1.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.15",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9.0"
+  }
 }
-
-

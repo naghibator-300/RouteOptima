@@ -124,10 +124,24 @@ try{
    await button('Replan with 2 vans').click()
    await page.getByText(/Cannot reach OSRM|Road service returned|Routing failed|Failed to fetch/).waitFor()
    assert.deepEqual(errors,[])
+   await button('Stops').click()
+   await page.locator('.importStops summary').click()
+   const fileInput=page.getByLabel('Select stops CSV')
+   await fileInput.setInputFiles({name:'bad.csv',mimeType:'text/csv',buffer:Buffer.from('unexpected')})
+   await page.getByText(/Use the template columns/).waitFor()
+   assert.equal(await page.locator('.stoprow').count(),9)
+   await fileInput.setInputFiles('public/planner.csv')
+   await button('Append stops').click()
+   await page.getByText('12 deliveries').waitFor()
+   await fileInput.setInputFiles('public/planner.csv')
+   page.once('dialog',d=>d.accept())
+   await button('Replace stops').click()
+   await page.reload()
+   await page.getByText('3 deliveries',{exact:true}).waitFor()
    await page.goto(origin+'/lab',{waitUntil:'networkidle'})
-   await page.getByText('17.51% shorter').waitFor()
+   await page.getByText('19.61% shorter').waitFor()
    await checkLayout(page,'.routePlot')
-   for(const file of ['RouteOptima-Abstract.pdf','RouteOptima-Annex.pdf']){
+   for(const file of ['RouteOptima-Abstract.pdf','RouteOptima-Annex.pdf','RouteOptima-Paper.pdf','RouteOptima-Plan.pdf']){
      const [download]=await Promise.all([
        page.waitForEvent('download'),
        page.locator('a[href="/docs/'+file+'"]').click()
@@ -137,7 +151,7 @@ try{
      console.log('Verified download',file,width)
    }
    await page.locator('.study select').selectOption('0')
-   await page.getByText('5.42% shorter').waitFor()
+   await page.getByText('13.25% shorter').waitFor()
    await button('Save run').click()
    await page.getByText('Run saved.').waitFor()
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
