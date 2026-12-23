@@ -4,6 +4,12 @@
 
 For dispatchers testing how to deliver a set of parcels within time and weight limits. SDGs 11, 12 and 13. Infomatrix software development prototype. All financial and tailpipe figures are model estimates.
 
+## Competition materials
+
+[Complete review (17 pages)](docs/RouteOptima-Review.pdf) · [A0 poster](docs/RouteOptima-A0.pdf) · [English and Romanian pitches and defense questions](docs/RouteOptima-Pitch.pdf) · [Template B laboratory logbook](docs/RouteOptima-Logbook.pdf)
+
+The public edition omits student identities. The logbook separates automated test results from student verification. Use the named school copy for submission.
+
 ## Try it
 Download the [two-page research abstract](docs/RouteOptima-Abstract.pdf) and [three-page visual annex](docs/RouteOptima-Annex.pdf).
 
